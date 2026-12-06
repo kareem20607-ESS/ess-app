@@ -18,12 +18,12 @@ window.ESS_PAGES = [
   ] },
   { n: 'المالية', i: 'money', pages: [
     { c: '3.1', n: 'سند نقدية', d: 'قبض أو صرف أو تحويل، باختصارات دفعة عميل ودفعة مقاول وسلفة أرباح ← «24 دفتر النقدية»', to: 'new/cash', roles: '*' },
-    { c: '3.2', n: 'الأطراف', d: 'العملاء والباطن والموردين من «12 الأطراف»', to: 'parties', roles: 'pm acc owner admin' },
-    { c: '3.3', n: 'طرف جديد', d: 'بيمنع التكرار بالاسم والتليفون ← «12 الأطراف»', to: 'new/pt', roles: 'pm acc owner admin' },
-    { c: '3.4', n: 'طلب دفع لمقاول', d: 'المدير يعتمده قبل ما المحاسب يصرف', to: 'new/pr', roles: 'pm acc owner admin' },
+    { c: '3.4', n: 'الأطراف', d: 'العملاء والباطن والموردين من «12 الأطراف»', to: 'parties', roles: 'pm acc owner admin' },
+    { c: '3.4', n: 'طرف جديد', d: 'بيمنع التكرار بالاسم والتليفون ← «12 الأطراف»', to: 'new/pt', roles: 'pm acc owner admin' },
+    { c: '3.7', n: 'طلب دفع لمقاول', d: 'المدير يعتمده قبل ما المحاسب يصرف', to: 'new/pr', roles: 'pm acc owner admin' },
     { c: '3.5', n: 'كشف حساب طرف', d: 'عميل أو مقاول أو شريك، بالطباعة والواتساب', to: 'statement', roles: 'pm acc owner admin client' },
     { c: '3.6', n: 'الشركاء والسلف', d: 'نصيب كل شريك والربح المحقق والمسموح يتسحب', to: 'partners', roles: 'acc owner admin' },
-    { c: '3.7', n: 'مطابقة بنكية', d: 'رصيد الكشف قصاد الشيت', to: 'new/rec', roles: 'acc owner admin' }
+    { c: '3.8', n: 'مطابقة بنكية', d: 'رصيد الكشف قصاد الشيت', to: 'new/rec', roles: 'acc owner admin' }
   ] },
   { n: 'المستخلصات', i: 'stmt', pages: [
     { c: '4.1', n: 'المستخلصات', d: 'كل عقد ومستخلصاته، وتذكير مستخلص الشهر', to: 'ipcs', roles: 'pm acc owner admin client' }
@@ -32,13 +32,13 @@ window.ESS_PAGES = [
     { c: '6.1', n: 'لوحة المشروع', d: 'نفس أرقام «13 المشاريع» والمقايسة والخزنة', to: 'dash', roles: 'site pm acc owner admin' },
     { c: '6.2', n: 'محفظة المشاريع', d: 'كل مشاريعك بالإنجاز والنقدية والصحة', to: 'portfolio', roles: 'pm owner admin' },
     { c: '6.5', n: 'بند مقايسة جديد', d: '← «12 المقايسة» بكود تلقائي', to: 'new/bi', roles: 'pm admin' },
-    { c: '6.6', n: 'بند باطن أو توريد جديد', d: '← «13 بنود الباطن» مع ربطه ببند العميل', to: 'new/si', roles: 'pm admin' },
-    { c: '6.7', n: 'ربح البنود', d: 'هامش كل بند وكل قسم، والبنود اللي بتخسر', to: 'margins', roles: 'pm owner admin' },
-    { c: '6.8', n: 'القيمة المكتسبة', d: 'EV و PV و AC، ومؤشرا CPI و SPI', to: 'evm', roles: 'pm owner admin' },
-    { c: '6.9', n: 'مطابقة الخامات', d: 'الحديد والخرسانة: المورّد قصاد النظري', to: 'materials', roles: 'pm owner admin' },
-    { c: '6.10', n: 'الإنتاجية', d: 'كمية لكل عامل في اليوم من الحصر والتقرير', to: 'productivity', roles: 'pm admin' },
-    { c: '6.11', n: 'تقييم المقاولين', d: 'الجودة والمواعيد والسلامة والتعاون', to: 'subs', roles: 'pm owner admin' },
-    { c: '6.12', n: 'فحص البيانات', d: 'اللي لازم يتصلح قبل إقفال الشهر', to: 'quality', roles: 'pm acc owner admin' }
+    { c: '6.5', n: 'بند باطن أو توريد جديد', d: '← «13 بنود الباطن» مع ربطه ببند العميل', to: 'new/si', roles: 'pm admin' },
+    { c: '6.6', n: 'ربح البنود', d: 'هامش كل بند وكل قسم، والبنود اللي بتخسر', to: 'margins', roles: 'pm owner admin' },
+    { c: '6.7', n: 'القيمة المكتسبة', d: 'EV و PV و AC، ومؤشرا CPI و SPI', to: 'evm', roles: 'pm owner admin' },
+    { c: '6.8', n: 'مطابقة الخامات', d: 'الحديد والخرسانة: المورّد قصاد النظري', to: 'materials', roles: 'pm owner admin' },
+    { c: '6.9', n: 'الإنتاجية', d: 'كمية لكل عامل في اليوم من الحصر والتقرير', to: 'productivity', roles: 'pm admin' },
+    { c: '6.10', n: 'تقييم المقاولين', d: 'الجودة والمواعيد والسلامة والتعاون', to: 'subs', roles: 'pm owner admin' },
+    { c: '6.11', n: 'فحص البيانات', d: 'اللي لازم يتصلح قبل إقفال الشهر', to: 'quality', roles: 'pm acc owner admin' }
   ] },
   { n: 'الإعدادات', i: 'settings', pages: [
     { c: '7.1', n: 'المشروع الحالي', d: 'التنقل بين المشاريع', to: 'prefs', roles: '*' },

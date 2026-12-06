@@ -4,7 +4,7 @@
    وهما فاضيين التطبيق بيشتغل ببيانات عيّنة من غير دخول، وكل اللي بيتسجّل بيتحفظ على الجهاز بس.
    PREVIEW = true في نسخة العرض بس: من غير عامل خدمة ومن غير زر التثبيت. */
 window.ESS_CONFIG = {
-  CLIENT_ID: '760770227194-t2r0kna5g34igsarqfmf8psm8418ejlr.apps.googleusercontent.com',
+  CLIENT_ID: '1056725226044-sa1oso1svf0ro3vuamvr1mijg1sf00hm.apps.googleusercontent.com',
   API_URL: '',
   WRITE_URL: '',
   PREVIEW: false,

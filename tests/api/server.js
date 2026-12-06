@@ -3,7 +3,7 @@ const http = require('http');
 const path = require('path');
 const { makeEnv } = require('./mock');
 const { build, MASTER } = require('./fixture');
-const CLIENT = '760770227194-t2r0kna5g34igsarqfmf8psm8418ejlr.apps.googleusercontent.com';
+const CLIENT = '1056725226044-sa1oso1svf0ro3vuamvr1mijg1sf00hm.apps.googleusercontent.com';
 const b64u = (o) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const exp = Math.floor(Date.now() / 1000) + 3 * 3600;
 const people = { site: ['site@test.dev', 'هاني'], pm: ['pm@test.dev', 'محمود'], acc: ['acc@test.dev', 'عادل'], owner: ['owner@test.dev', 'المدير'] };

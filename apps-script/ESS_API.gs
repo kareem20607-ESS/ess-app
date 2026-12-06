@@ -25,7 +25,7 @@
 
 var ESS = {
   VERSION: '2026-12-06.1',
-  CLIENT_ID: '760770227194-t2r0kna5g34igsarqfmf8psm8418ejlr.apps.googleusercontent.com',
+  CLIENT_ID: '1056725226044-sa1oso1svf0ro3vuamvr1mijg1sf00hm.apps.googleusercontent.com',
   MASTER_ID: '1b2xAjC7MnefS9X9kCdqQLWkFQoWLKhr1Dml72aOh2Yo',      // ESS-ADM-001 — المنظومة الرئيسية v3
   APP_URL: 'https://kareem20607-ess.github.io/ess-app/',
   M: { projects: '13 المشاريع', parties: '12 الأطراف', users: '70 مستخدمو التطبيق', settings: '71 إعدادات التطبيق', log: '72 سجل التطبيق' },

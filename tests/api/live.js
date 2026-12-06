@@ -17,7 +17,7 @@ const get = (u) => fetch(u).then(r => r.json());
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block',
       geolocation: { latitude: 30.07, longitude: 31.64 }, permissions: ['geolocation'] });
     await ctx.route('**/js/config.js*', route => route.fulfill({ contentType: 'application/javascript',
-      body: "window.ESS_CONFIG={CLIENT_ID:'760770227194-t2r0kna5g34igsarqfmf8psm8418ejlr.apps.googleusercontent.com',API_URL:'" + API + "',WRITE_URL:'" + API + "',PREVIEW:false,BUILD:'test'};" }));
+      body: "window.ESS_CONFIG={CLIENT_ID:'1056725226044-sa1oso1svf0ro3vuamvr1mijg1sf00hm.apps.googleusercontent.com',API_URL:'" + API + "',WRITE_URL:'" + API + "',PREVIEW:false,BUILD:'test'};" }));
     await ctx.addInitScript(([t]) => { try { sessionStorage.setItem('ess_idt', t); } catch (e) { } }, [jwt[who]]);
     const page = await ctx.newPage();
     page.on('pageerror', e => errs.push(who + ' pageerror: ' + e.message));

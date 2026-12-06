@@ -2,11 +2,11 @@
    - الملفات اللي ليها رقم نسخة (?v=) والخطوط والأيقونات: من المحفوظ أولًا.
    - الصفحة نفسها: من الشبكة أولًا عشان التحديث يوصل فورًا، ولو الشبكة اتأخرت أو وقعت نرجع للمحفوظ.
    اسم الحفظ مختلف عن تطبيق البديوي (bdw-shell) لأن الاتنين على نفس الدومين. */
-var CACHE = 'ess-shell-v2';
-var SHELL = ['./', 'index.html', 'css/app.css?v=2', 'css/fonts.css?v=2',
+var CACHE = 'ess-shell-v3';
+var SHELL = ['./', 'index.html', 'css/app.css?v=3', 'css/fonts.css?v=3',
   'fonts/cairo-arabic-400-normal.woff2', 'fonts/cairo-arabic-600-normal.woff2', 'fonts/cairo-arabic-700-normal.woff2', 'fonts/cairo-arabic-800-normal.woff2',
   'fonts/cairo-latin-400-normal.woff2', 'fonts/cairo-latin-600-normal.woff2', 'fonts/cairo-latin-700-normal.woff2', 'fonts/cairo-latin-800-normal.woff2',
-  'js/config.js?v=2', 'js/sample.js?v=2', 'js/icons.js?v=2', 'js/pages.js?v=2', 'js/forms.js?v=2', 'js/approve.js?v=2', 'js/office.js?v=2', 'js/app.js?v=2',
+  'js/config.js?v=3', 'js/sample.js?v=3', 'js/icons.js?v=3', 'js/pages.js?v=3', 'js/forms.js?v=3', 'js/approve.js?v=3', 'js/office.js?v=3', 'js/burgul.js?v=3', 'js/finance.js?v=3', 'js/eng.js?v=3', 'js/fun.js?v=3', 'js/app.js?v=3',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-180.png'];
 var NET_WAIT = 3500;
 self.addEventListener('install', function (e) {

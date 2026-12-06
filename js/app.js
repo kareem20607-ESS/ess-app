@@ -20,7 +20,10 @@
     return n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
   }
   function qn(n) { n = Number(n) || 0; return n.toLocaleString('en-US', { maximumFractionDigits: 3 }); }   /* كميات: من غير أصفار زيادة */
-  function money(n) { return n == null || n === '' ? '—' : num(n) + ' ج'; }
+  /* العملة من ملف المشروع (P_CURRENCY)، والجنيه افتراضي */
+  var CUR = { 'ريال سعودى': 'ر.س', 'ريال سعودي': 'ر.س', 'SAR': 'ر.س', 'درهم إماراتى': 'د.إ', 'AED': 'د.إ', 'ريال قطرى': 'ر.ق', 'دينار كويتى': 'د.ك', 'دولار': '$', 'USD': '$' };
+  function cur() { var c = S.data && S.data.currency; return (c && (CUR[c] || c)) || 'ج'; }
+  function money(n) { return n == null || n === '' ? '—' : num(n) + ' ' + cur(); }
   function short(n) {               /* 4027775 → 4.03 م */
     n = Number(n) || 0;
     if (Math.abs(n) >= 1e6) return (Math.round(n / 1e4) / 100).toLocaleString('en-US') + ' م';
@@ -64,18 +67,32 @@
   /* nav = الشريط السفلي، more = شاشات زيادة في القائمة الجانبية */
   var ROLES = {
     site: { n: 'مهندس الموقع', home: 'site', nav: [['home', 'الرئيسية', 'home'], ['new/qs', 'حصر جديد', 'ruler'], ['new/dr', 'تقرير اليوم', 'cal'], ['new/cash', 'مصروف', 'receipt'], ['mine', 'سجلاتي', 'folder']],
-      more: [['new/sq', 'حصر باطن', 'hat'], ['new/ir', 'طلب فحص', 'clipcheck'], ['new/mt', 'توريد خامات', 'truck'], ['dash', 'لوحة المشروع', 'pie']] },
+      more: [['new/sq', 'حصر باطن', 'hat'], ['new/ir', 'طلب فحص', 'clipcheck'], ['new/mt', 'توريد خامات', 'truck'], ['new/nc', 'ملاحظة أو تأخير', 'alert'], ['new/ev', 'تقييم مقاول', 'users'],
+        ['issues', 'الملاحظات والتأخيرات', 'clipcheck'], ['dash', 'لوحة المشروع', 'pie'], ['me', 'إنجازاتي', 'check']] },
     pm: { n: 'مدير المشروع', home: 'site', nav: [['home', 'الرئيسية', 'home'], ['inbox', 'الاعتماد', 'inbox'], ['new/qs', 'حصر جديد', 'ruler'], ['dash', 'اللوحة', 'pie'], ['mine', 'سجلاتي', 'folder']],
-      more: [['new/sq', 'حصر باطن', 'hat'], ['new/ir', 'طلب فحص', 'clipcheck'], ['new/mt', 'توريد خامات', 'truck'], ['new/dr', 'تقرير يومي', 'cal'], ['new/cash', 'سند أو مصروف', 'money'], ['log', 'كل المستندات', 'list'], ['parties', 'الأطراف', 'users'], ['portfolio', 'محفظة المشاريع', 'building']] },
+      more: [['new/sq', 'حصر باطن', 'hat'], ['new/ir', 'طلب فحص', 'clipcheck'], ['new/mt', 'توريد خامات', 'truck'], ['new/dr', 'تقرير يومي', 'cal'], ['new/cash', 'سند أو مصروف', 'money'],
+        ['new/co', 'أمر تغيير', 'edit'], ['new/nc', 'ملاحظة أو تأخير', 'alert'], ['new/pr', 'طلب دفع لمقاول', 'send'], ['new/bi', 'بند مقايسة جديد', 'plus'], ['new/si', 'بند باطن جديد', 'plus'], ['new/ev', 'تقييم مقاول', 'users'],
+        ['statement', 'كشف حساب طرف', 'receipt'], ['ipcs', 'المستخلصات', 'stmt'], ['margins', 'ربح البنود', 'bars'], ['evm', 'القيمة المكتسبة', 'gauge'], ['materials', 'مطابقة الخامات', 'scale'],
+        ['issues', 'الملاحظات والتأخيرات', 'clipcheck'], ['productivity', 'الإنتاجية', 'tools'], ['subs', 'تقييم المقاولين', 'users'], ['quality', 'فحص البيانات', 'filter'],
+        ['log', 'كل المستندات', 'list'], ['parties', 'الأطراف', 'users'], ['portfolio', 'محفظة المشاريع', 'building'], ['me', 'إنجازاتي', 'check']] },
     acc: { n: 'المحاسب', home: 'office', nav: [['home', 'الرئيسية', 'home'], ['inbox', 'الاعتماد', 'inbox'], ['new/cash', 'سند جديد', 'money'], ['log', 'المستندات', 'list'], ['parties', 'الأطراف', 'users']],
-      more: [['new/mt', 'توريد خامات', 'truck'], ['dash', 'لوحة المشروع', 'pie'], ['mine', 'سجلاتي', 'folder']] },
+      more: [['statement', 'كشف حساب طرف', 'receipt'], ['partners', 'الشركاء والسلف', 'users'], ['ipcs', 'المستخلصات', 'stmt'], ['new/pr', 'طلب دفع لمقاول', 'send'], ['new/rec', 'مطابقة بنكية', 'building'],
+        ['new/pt', 'طرف جديد', 'plus'], ['quality', 'فحص البيانات', 'filter'], ['new/mt', 'توريد خامات', 'truck'], ['dash', 'لوحة المشروع', 'pie'], ['mine', 'سجلاتي', 'folder']] },
     owner: { n: 'المدير', home: 'office', nav: [['home', 'الرئيسية', 'home'], ['inbox', 'الاعتماد', 'inbox'], ['dash', 'اللوحة', 'pie'], ['portfolio', 'المشاريع', 'building'], ['parties', 'الأطراف', 'users']],
-      more: [['log', 'كل المستندات', 'list'], ['new/cash', 'سند جديد', 'money'], ['mine', 'سجلاتي', 'folder']] },
+      more: [['statement', 'كشف حساب طرف', 'receipt'], ['partners', 'الشركاء والسلف', 'users'], ['ipcs', 'المستخلصات', 'stmt'], ['margins', 'ربح البنود', 'bars'], ['evm', 'القيمة المكتسبة', 'gauge'],
+        ['materials', 'مطابقة الخامات', 'scale'], ['issues', 'الملاحظات والتأخيرات', 'clipcheck'], ['subs', 'تقييم المقاولين', 'users'], ['quality', 'فحص البيانات', 'filter'],
+        ['new/co', 'أمر تغيير', 'edit'], ['new/pr', 'طلب دفع لمقاول', 'send'], ['new/rec', 'مطابقة بنكية', 'building'], ['log', 'كل المستندات', 'list'], ['new/cash', 'سند جديد', 'money'], ['mine', 'سجلاتي', 'folder']] },
     admin: { n: 'مدير المنظومة', home: 'office', nav: [['home', 'الرئيسية', 'home'], ['inbox', 'الاعتماد', 'inbox'], ['dash', 'اللوحة', 'pie'], ['portfolio', 'المشاريع', 'building'], ['log', 'المستندات', 'list']],
       more: [['new/qs', 'حصر أعمال', 'ruler'], ['new/sq', 'حصر باطن', 'hat'], ['new/ir', 'طلب فحص', 'clipcheck'], ['new/mt', 'توريد خامات', 'truck'], ['new/dr', 'تقرير يومي', 'cal'],
-        ['new/cash', 'سند نقدية', 'money'], ['parties', 'الأطراف', 'users'], ['mine', 'سجلاتي', 'folder']] }
+        ['new/cash', 'سند نقدية', 'money'], ['new/co', 'أمر تغيير', 'edit'], ['new/nc', 'ملاحظة أو تأخير', 'alert'], ['new/bi', 'بند مقايسة جديد', 'plus'], ['new/si', 'بند باطن جديد', 'plus'],
+        ['new/pt', 'طرف جديد', 'plus'], ['new/pr', 'طلب دفع لمقاول', 'send'], ['new/rec', 'مطابقة بنكية', 'building'], ['new/ev', 'تقييم مقاول', 'users'],
+        ['statement', 'كشف حساب طرف', 'receipt'], ['partners', 'الشركاء والسلف', 'users'], ['ipcs', 'المستخلصات', 'stmt'], ['margins', 'ربح البنود', 'bars'], ['evm', 'القيمة المكتسبة', 'gauge'],
+        ['materials', 'مطابقة الخامات', 'scale'], ['issues', 'الملاحظات والتأخيرات', 'clipcheck'], ['productivity', 'الإنتاجية', 'tools'], ['subs', 'تقييم المقاولين', 'users'], ['quality', 'فحص البيانات', 'filter'],
+        ['parties', 'الأطراف', 'users'], ['mine', 'سجلاتي', 'folder'], ['me', 'إنجازاتي', 'check']] },
+    client: { n: 'العميل', home: 'client', nav: [['home', 'الرئيسية', 'home'], ['statement', 'كشف الحساب', 'receipt'], ['ipcs', 'المستخلصات', 'stmt'], ['issues', 'الملاحظات', 'clipcheck']], more: [] }
   };
-  var CAN_SUBMIT = { site: ['qs', 'sq', 'ir', 'mt', 'dr', 'cash'], pm: ['qs', 'sq', 'ir', 'mt', 'dr', 'cash'], acc: ['cash', 'mt'], owner: ['cash'], admin: ['qs', 'sq', 'ir', 'mt', 'cash', 'dr'] };
+  var CAN_SUBMIT = { site: ['qs', 'sq', 'ir', 'mt', 'dr', 'cash', 'nc', 'ev'], pm: ['qs', 'sq', 'ir', 'mt', 'dr', 'cash', 'co', 'nc', 'bi', 'si', 'pr', 'ev', 'pt'],
+    acc: ['cash', 'mt', 'pr', 'rec', 'pt'], owner: ['cash', 'co', 'pr', 'rec', 'pt', 'ev'], admin: ['qs', 'sq', 'ir', 'mt', 'cash', 'dr', 'co', 'nc', 'bi', 'si', 'pt', 'pr', 'ev', 'rec'], client: [] };
   function role() { return S.role; }
   function canSubmit(t) { return (CAN_SUBMIT[S.role] || []).indexOf(t) >= 0; }
   function me() {
@@ -89,6 +106,7 @@
     S.data = d;
     d.settings = d.settings || {}; d.lists = d.lists || {}; d.docs = d.docs || [];
     if (d.user && d.user.role && ROLES[d.user.role]) S.role = d.user.role;
+    if (d.demo) d.user = { name: '', role: '', party: d.clientParty || '' };
     var p = load('ess_project'); S.project = (p && (d.projects || []).some(function (x) { return x.code === p; })) ? p : (d.project || ((d.projects || [])[0] || {}).code);
     /* العيّنة فيها بيانات أكتر من مشروع؛ في التشغيل السكريبت بيرجّع بيانات المشروع الحالي بس */
     if (d.demo && d.byProject && d.byProject[S.project]) { var bp = d.byProject[S.project]; ['boq', 'subItems', 'contracts', 'balances'].forEach(function (k) { d[k] = bp[k] || []; }); }
@@ -123,9 +141,13 @@
   function isMine(x) { return S.data.demo ? x.by === S.role : !!x.mine; }
 
   /* ---------- أنواع المستندات ---------- */
-  var TYPE = { qs: 'حصر أعمال', sq: 'حصر باطن', ir: 'طلب فحص', mt: 'توريد خامات', cash: 'سند نقدية', dr: 'تقرير يومي' };
-  var ICON = { qs: 'ruler', sq: 'hat', ir: 'clipcheck', mt: 'truck', cash: 'money', dr: 'cal' };
-  var SHEET = { qs: '20 حصر الأعمال', sq: '21 حصر الباطن', ir: '22 طلبات الفحص', mt: '25 التوريدات', cash: '24 دفتر النقدية', dr: '61 التقارير اليومية' };
+  var TYPE = { qs: 'حصر أعمال', sq: 'حصر باطن', ir: 'طلب فحص', mt: 'توريد خامات', cash: 'سند نقدية', dr: 'تقرير يومي',
+    co: 'أمر تغيير', nc: 'ملاحظة موقع', bi: 'بند مقايسة جديد', si: 'بند باطن جديد', pt: 'طرف جديد', pr: 'طلب دفع لمقاول', ev: 'تقييم مقاول', rec: 'مطابقة بنكية' };
+  var ICON = { qs: 'ruler', sq: 'hat', ir: 'clipcheck', mt: 'truck', cash: 'money', dr: 'cal', co: 'edit', nc: 'alert', bi: 'plus', si: 'plus', pt: 'user', pr: 'send', ev: 'users', rec: 'building' };
+  var SHEET = { qs: '20 حصر الأعمال', sq: '21 حصر الباطن', ir: '22 طلبات الفحص', mt: '25 التوريدات', cash: '24 دفتر النقدية', dr: '61 التقارير اليومية',
+    co: '23 أوامر التغيير', nc: '62 المراسلات والمتابعة', bi: '12 المقايسة', si: '13 بنود الباطن', pt: '12 الأطراف', pr: '72 سجل التطبيق', ev: '72 سجل التطبيق', rec: '72 سجل التطبيق' };
+  var LOG_ONLY = ['pr', 'ev', 'rec'];
+  var NC_NAME = { NCR: 'عدم مطابقة', SNG: 'ملاحظة تسليم', RFI: 'طلب معلومات', DLY: 'تأخير' };
   function typeName(x) {
     if (x.type === 'cash') return x.dir === 'in' ? 'سند قبض' : cashType(x.kind).dir === 'داخلى' ? 'تحويل بين الحسابات' : 'سند صرف';
     return TYPE[x.type] || '';
@@ -133,6 +155,10 @@
   function value(x) {
     if (x.type === 'cash') return Number(x.amount) || 0;
     if (x.type === 'qs' || x.type === 'sq') { var b = boq(x.type === 'qs' ? x.boq : x.item); var q = x.approvedQty != null ? x.approvedQty : x.qty; return b.rate ? q * b.rate : null; }
+    if (x.type === 'co') { var c = boq(x.boq); return c.rate ? c.rate * (Number(x.change) || 0) : null; }
+    if (x.type === 'bi' || x.type === 'si') return (Number(x.qty) || 0) * (Number(x.rate) || 0);
+    if (x.type === 'pr') return Number(x.amount) || 0;
+    if (x.type === 'rec') return Number(x.diff) || 0;
     return null;
   }
   function title(x) {
@@ -143,6 +169,13 @@
     if (x.type === 'mt') return no + ' — ' + x.material;
     if (x.type === 'cash') return no + ' — ' + (x.party ? party(x.party).name : x.kind);
     if (x.type === 'dr') return no + ' — تقرير ' + (x.date ? dateShort(isoTime(x.date)) : '');
+    if (x.type === 'co') return no + ' — أمر تغيير ' + x.boq;
+    if (x.type === 'nc') return no + ' — ' + (NC_NAME[x.kind] || 'ملاحظة');
+    if (x.type === 'bi' || x.type === 'si') return no + ' — بند جديد في ' + x.contract;
+    if (x.type === 'pt') return no + ' — ' + (x.name || 'طرف جديد');
+    if (x.type === 'pr') return no + ' — طلب دفع ' + x.contract;
+    if (x.type === 'ev') return no + ' — تقييم ' + x.contract;
+    if (x.type === 'rec') return no + ' — مطابقة ' + x.account;
     return no;
   }
   function sub(x) {
@@ -151,6 +184,13 @@
     if (x.type === 'mt') return (x.desc || x.material) + '‏ — ' + qn(x.qtyTicket) + ' ' + (x.unit || '') + (x.party ? '‏ — ' + party(x.party).name : '');
     if (x.type === 'cash') return x.kind + '‏ — ' + (x.desc || '') + '‏ — ' + x.account;
     if (x.type === 'dr') return (x.labor != null ? x.labor + ' عامل‏ — ' : '') + (x.works || '');
+    if (x.type === 'co') return boq(x.boq).name + '‏ — ' + (x.change > 0 ? '+' : '') + qn(x.change) + ' ' + (boq(x.boq).unit || '') + '‏ — ' + (x.reason || '');
+    if (x.type === 'nc') return (x.subject || '') + (x.priority && x.priority !== 'عادى' ? '‏ — ' + x.priority : '');
+    if (x.type === 'bi' || x.type === 'si') return (x.name || '') + '‏ — ' + qn(x.qty) + ' ' + (x.unit || '') + ' × ' + num(x.rate);
+    if (x.type === 'pt') return (x.ptype || '') + (x.spec ? '‏ — ' + x.spec : '') + (x.phone ? '‏ — ' + x.phone : '');
+    if (x.type === 'pr') return (contract(x.contract).desc || '') + '‏ — ' + money(x.amount);
+    if (x.type === 'ev') return 'الجودة ' + x.quality + ' • الالتزام ' + x.time + ' • السلامة ' + x.safety + ' • التعاون ' + x.coop;
+    if (x.type === 'rec') return 'الكشف ' + money(x.stmtBalance) + '‏ — الفرق ' + money(x.diff);
     return '';
   }
 
@@ -283,10 +323,18 @@
     setTimeout(flush, 150);
   }
   /* سند المحاسب لحد حده، وسند المدير أو مدير المنظومة، بيتعتمدوا مع التسجيل (نفس قاعدة السكريبت) */
-  function cashAuto(d, r) { r = r || S.role; return d.type === 'cash' && (r === 'admin' || r === 'owner' || (r === 'acc' && Number(d.amount) <= (S.data.settings.voucherLimit || 0))); }
+  function cashAuto(d, r) { r = r || S.role; return d.type === 'cash' && !(d.flags && d.flags.length) && (r === 'admin' || r === 'owner' || (r === 'acc' && Number(d.amount) <= (S.data.settings.voucherLimit || 0))); }
+  function autoDoc(d, r) { r = r || S.role; return cashAuto(d, r) || d.type === 'ev' || d.type === 'rec' || (d.type === 'pt' && ['acc', 'owner', 'admin'].indexOf(r) >= 0); }
   /* في التجربة: الشيت هو اللي بيدّي الرقم عند الترحيل، فبنقلّده بعدّاد لكل ورقة */
-  var SEQ_PREFIX = { qs: ['QS-', 4], sq: ['SQ-', 4], ir: ['IR-', 3], mt: ['MT-', 4], dr: ['DR-', 3] };
+  var SEQ_PREFIX = { qs: ['QS-', 4], sq: ['SQ-', 4], ir: ['IR-', 3], mt: ['MT-', 4], dr: ['DR-', 3], co: ['CO-', 3], pt: ['PTY-', 3] };
   function demoSheetId(x) {
+    if (LOG_ONLY.indexOf(x.type) >= 0) return '';
+    if (x.type === 'nc') { x.type = 'nc'; var pre = { NCR: 'NCR-', SNG: 'SNG-', RFI: 'RFI-', DLY: 'LTR-' }[x.kind] || 'LTR-'; var sq0 = S.data.seq || (S.data.seq = {}), k0 = x.project + '|nc|' + x.kind; sq0[k0] = (sq0[k0] || 0) + 1; return pre + ('000' + sq0[k0]).slice(-3); }
+    if (x.type === 'bi' || x.type === 'si') {
+      var list = x.type === 'bi' ? S.data.boq : S.data.subItems, mx = 0, re = new RegExp('^' + x.contract + '-B(\\d+)$');
+      (list || []).forEach(function (b) { var m = re.exec(b[0]); if (m) mx = Math.max(mx, Number(m[1])); });
+      return x.contract + '-B' + ('00' + (mx + 1)).slice(-2);
+    }
     var sq = S.data.seq || (S.data.seq = {}), k = x.project + '|' + x.type, n = (sq[k] || 0) + 1; sq[k] = n;
     if (x.type === 'cash') return (x.dir === 'in' ? 'RV-' : 'PV-') + ('0000' + n).slice(-4);
     var p = SEQ_PREFIX[x.type]; return p[0] + ('0000' + n).slice(-p[1]);
@@ -299,12 +347,13 @@
       var d = JSON.parse(JSON.stringify(op.doc)); d.key = op.key;
       if (d.type === 'cash') { var ct = cashType(d.kind); d.dir = ct.dir === 'وارد' ? 'in' : ct.dir === 'وارد/منصرف' ? (d.dir === 'in' ? 'in' : 'out') : 'out'; }
       d.no = (res && res.no) || demoNo();
-      d.status = (res && res.status) || (cashAuto(d) ? 'معتمد' : 'مسجَّل');
+      if (!LIVE && R.guard) R.guard(d);                 /* في التجربة: نفس فحوص السكريبت قبل السند */
+      d.status = (res && res.status) || (autoDoc(d) ? 'معتمد' : 'مسجَّل');
       d.at = op.at; d.by = LIVE ? (S.user && S.user.email) || '' : S.role; d.byRole = S.role; d.byName = me().name; d.mine = true;
       d.log = [[op.at, 'سُجّل' + (op.queuedAt ? ' بدون إنترنت' : ''), me().name]];
       if (d.status === 'معتمد') {
         d.id = (res && res.id) || demoSheetId(d); d.decidedBy = me().name; d.decidedAt = Date.now() + 1;
-        d.log.push([d.decidedAt, 'اعتُمد ضمن حد اعتماده ورُحِّل للشيت برقم ' + d.id, me().name]);
+        d.log.push([d.decidedAt, d.id ? 'اعتُمد ضمن حد اعتماده ورُحِّل للشيت برقم ' + d.id : 'اتسجّل واتعتمد', me().name]);
       }
       list.unshift(d); saveDemo(); return d;
     }
@@ -338,8 +387,9 @@
       if (i >= 0) l2.splice(i, 1); saveOutbox(l2);
       var d = applyLocal(e.op, r);
       toast(e.op.action === 'resubmit' ? 'وصل التعديل، وراجع للاعتماد.' : d && d.status === 'معتمد'
-        ? 'اتسجّل واتعتمد، ورُحِّل للشيت برقم ' + d.id
+        ? (d.id ? 'اتسجّل واتعتمد، ورُحِّل للشيت برقم ' + d.id : 'اتسجّل واتعتمد.')
         : 'وصل وبينتظر الاعتماد (' + (d && d.no || '') + ')');
+      if (e.op.action === 'submit') emit('sent', d);
       render();
       if (LIVE) bootstrap();
       if (l2.length) setTimeout(flush, 300);
@@ -370,7 +420,7 @@
         if (extra.edits) { if (extra.edits.approvedQty !== undefined && extra.edits.approvedQty !== '') x.approvedQty = Number(extra.edits.approvedQty);
           if (extra.edits.result) { x.result = extra.edits.result; x.replyDate = extra.edits.replyDate || today(); } }
         x.status = 'معتمد'; x.decidedBy = who; x.decidedAt = t; x.id = (r && r.id) || demoSheetId(x);
-        x.log = (x.log || []).concat([[t, 'اعتُمد ورُحِّل لـ«' + SHEET[x.type] + '» برقم ' + x.id, who]]);
+        x.log = (x.log || []).concat([[t, x.id ? 'اعتُمد ورُحِّل لـ«' + SHEET[x.type] + '» برقم ' + x.id : 'اعتُمد', who]]);
       } else {
         x.status = 'مرفوض'; x.reason = extra.reason; x.note = extra.note || ''; x.decidedBy = who; x.decidedAt = t;
         x.log = (x.log || []).concat([[t, 'رُفض: ' + extra.reason, who]]);
@@ -384,6 +434,10 @@
   }
   /* مين يقرر في المستند (نفس قاعدة السكريبت): محدش يعتمد حاجة سجّلها بنفسه */
   function approvers(x) {
+    var up = function () { return x.byRole === 'owner' ? ['admin'] : x.byRole === 'admin' ? ['owner'] : ['owner', 'admin']; };
+    if (['co', 'bi', 'si', 'pr', 'pt'].indexOf(x.type) >= 0) return up();
+    if (x.type === 'cash' && x.flags && x.flags.length) return up();
+    if (x.type === 'ev' || x.type === 'rec') return [];
     if (x.type === 'cash') {
       var lim = S.data.settings.voucherLimit || 0;
       if (Number(x.amount) > lim) return x.byRole === 'owner' ? ['admin'] : ['owner', 'admin'];
@@ -655,7 +709,7 @@
     var same = current && current.name === r.name && current.sub === r.sub && current.arg === r.arg;
     emit('leave', { from: current, to: r });
     current = r;
-    app.innerHTML = r.ext ? R.views[r.name](r) : r.name === 'prefs' ? viewSettings() : (ROLES[S.role].home === 'site' ? viewSiteHome() : viewOfficeHome());
+    app.innerHTML = r.ext ? R.views[r.name](r) : r.name === 'prefs' ? viewSettings() : ROLES[S.role].home === 'client' && R.views.clienthome ? R.views.clienthome(r) : (ROLES[S.role].home === 'site' ? viewSiteHome() : viewOfficeHome());
     track(decodeURIComponent(location.hash.replace(/^#\/?/, '')));
     window.scrollTo(0, keepScroll || same ? y : 0);
     fillPhotos(app); paintNet(); emit('render', r);
@@ -698,7 +752,7 @@
       (CFG.PREVIEW ? '' : '<button class="dr-item" data-act="install">' + IC.download + '<span>تثبيت التطبيق على الموبايل</span></button>') +
       (LIVE ? '<button class="dr-item" data-act="signout">' + IC.out + '<span>تسجيل الخروج</span></button>' : '') +
       (LIVE ? '' : '<div class="dr-sep"></div><div class="dr-lab">تجربة الأدوار (بيانات العيّنة)</div><div class="roles">' +
-        ['site', 'pm', 'acc', 'owner'].map(function (k) { return '<button class="' + (k === r ? 'on' : '') + '" data-act="role" data-r="' + k + '">' + ROLES[k].n + '</button>'; }).join('') +
+        ['site', 'pm', 'acc', 'owner', 'client'].map(function (k) { return '<button class="' + (k === r ? 'on' : '') + '" data-act="role" data-r="' + k + '">' + ROLES[k].n + '</button>'; }).join('') +
         '</div><button class="dr-item" data-act="reset-demo">' + IC.undo + '<span>إرجاع بيانات العيّنة لأصلها</span></button>') +
       '</div><div class="dr-meta">نسخة <span class="ltr">' + esc(CFG.BUILD || '') + '</span> — Egypt Smart Solution</div>';
     d.hidden = false; $('#drawer-scrim').hidden = false;
@@ -758,7 +812,8 @@
     docs: docs, byKey: byKey, isMine: isMine, value: value, title: title, sub: sub, chip: chip, lead: lead, docRow: docRow, head: head, nav: nav, strip: strip, kpiCard: kpiCard, progressCard: progressCard,
     go: go, back: goBack, backTo: backTo, render: render, IC: IC, blob: blob, docArt: docArt, photoHtml: photoHtml, fillPhotos: fillPhotos, queue: queue, outbox: outbox, pendingDocs: pendingDocs, queuedFor: queuedFor,
     decide: decide, approvers: approvers, inboxDocs: inboxDocs, openSheet: openSheet, closeSheet: closeSheet, confirmBox: confirmBox, post: post,
-    setProject: setProject, TYPE: TYPE, ICON: ICON, SHEET: SHEET, emit: emit, tokenFresh: tokenFresh, typeName: typeName, saveDemo: saveDemo, inTrail: inTrail, cashAuto: cashAuto
+    setProject: setProject, TYPE: TYPE, ICON: ICON, SHEET: SHEET, emit: emit, tokenFresh: tokenFresh, typeName: typeName, saveDemo: saveDemo, inTrail: inTrail, cashAuto: cashAuto,
+    autoDoc: autoDoc, cur: cur, LOG_ONLY: LOG_ONLY, NC_NAME: NC_NAME, canDo: function (t) { return (CAN_SUBMIT[S.role] || []).indexOf(t) >= 0; }
   };
   for (var k in X) R[k] = X[k];
   (window.ESS_EXT || []).forEach(function (f) { f(R); });

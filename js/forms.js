@@ -6,8 +6,12 @@
   var S = R.S, IC = R.IC, esc = R.esc, num = R.num, qn = R.qn, money = R.money;
   var $ = function (s) { return document.querySelector(s); };
   var F = null, asked = null;
-  var FORM = { qs: 'حصر أعمال جديد', sq: 'حصر باطن جديد', ir: 'طلب فحص جديد', mt: 'توريد خامات', cash: 'سند نقدية', dr: 'التقرير اليومي' };
-  var NUMS = ['qty', 'qtyTicket', 'qtyScale', 'amount', 'labor', 'equipment'];
+  var FORM = { qs: 'حصر أعمال جديد', sq: 'حصر باطن جديد', ir: 'طلب فحص جديد', mt: 'توريد خامات', cash: 'سند نقدية', dr: 'التقرير اليومي',
+    co: 'أمر تغيير', nc: 'ملاحظة أو تأخير', bi: 'بند مقايسة جديد', si: 'بند باطن أو توريد جديد', pt: 'طرف جديد', pr: 'طلب دفع لمقاول', ev: 'تقييم مقاول', rec: 'مطابقة بنكية' };
+  var NUMS = ['qty', 'qtyTicket', 'qtyScale', 'amount', 'labor', 'equipment', 'rate', 'delayDays', 'change', 'stmtBalance'];
+  var SIGNED = ['change', 'stmtBalance'];
+  var PRESETS = [['client', 'دفعة عميل', 'تحصيل من العميل'], ['sub', 'دفعة مقاول', 'صرف لمقاول باطن'], ['partner', 'سلفة أرباح', 'مسحوبات شريك'], ['exp', 'مصروف', 'مصروف موقع']];
+  var NCK = [['NCR', 'عدم مطابقة'], ['SNG', 'ملاحظة تسليم'], ['RFI', 'طلب معلومات'], ['DLY', 'تأخير']];
 
   /* ---------- حالة النموذج ---------- */
   function fresh(type) {
@@ -23,6 +27,14 @@
       if (site && cust.length === 1) f.account = cust[0];
     }
     if (type === 'dr') { f.weather = ''; f.labor = ''; f.equipment = ''; f.works = ''; f.materials = ''; f.plan = ''; f.issues = ''; f.safety = ''; f.engineer = R.me().name; }
+    if (type === 'cash') { f.preset = ''; f.pr = ''; }
+    if (type === 'co') { f.boq = ''; f.change = ''; f.reason = ''; f.clientStatus = 'مقدَّم'; f.clientRef = ''; }
+    if (type === 'nc') { f.kind = 'NCR'; f.subject = ''; f.details = ''; f.to = ''; f.priority = 'عادى'; f.due = ''; f.contract = ''; f.ref = ''; f.delayDays = ''; }
+    if (type === 'bi' || type === 'si') { f.contract = ''; f.section = ''; f.name = ''; f.unit = ''; f.qty = ''; f.rate = ''; f.co = ''; f.link = ''; }
+    if (type === 'pt') { f.name = ''; f.legal = ''; f.ptype = ''; f.spec = ''; f.phone = ''; f.tax = ''; }
+    if (type === 'pr') { f.contract = ''; f.amount = ''; f.ipc = ''; f.desc = ''; }
+    if (type === 'ev') { f.contract = ''; f.quality = ''; f.time = ''; f.safety = ''; f.coop = ''; }
+    if (type === 'rec') { f.account = ''; f.stmtBalance = ''; }
     return f;
   }
   function draftKey(t) { return 'ess_draft_' + S.project + '_' + t; }
@@ -79,7 +91,7 @@
       return '<button type="button" role="radio" aria-checked="' + (F[k] === v) + '" class="' + (F[k] === v ? 'on' : '') + '" data-act="seg" data-f="' + k + '" data-v="' + esc(v) + '">' + esc(t) + '</button>';
     }).join('') + '</div>' + err(k) + '</div>';
   }
-  var SHOT = { qs: 'المحضر', sq: 'محضر الباطن', ir: 'الأعمال أو الطلب', mt: 'البونة', cash: 'الإيصال', dr: 'الموقع' };
+  var SHOT = { qs: 'المحضر', sq: 'محضر الباطن', ir: 'الأعمال أو الطلب', mt: 'البونة', cash: 'الإيصال', dr: 'الموقع', co: 'خطاب العميل أو المحضر', nc: 'الملاحظة', rec: 'كشف البنك' };
   function photoField(label, optional) {
     var input = '<input class="file-in" type="file" id="f-photo-in" accept="image/*" capture="environment">';
     if (F.photo) return '<div class="fld" id="w-photo">' + lab(label, !optional) + '<label for="f-photo-in" class="photo" style="display:block" data-photo="' + esc(F.photo) + '" data-kind="' + F.type + '" data-ov="' + esc('<span class="ov">' + IC.camera + 'إعادة التصوير</span>') + '"></label>' + input + '</div>';
@@ -130,8 +142,11 @@
     if (b != null && F.account && (ct.dir !== 'وارد' && !(ct.dir === 'وارد/منصرف' && F.dir === 'in'))) {
       var left = b - a; out.push([left < 0 ? 'warn' : 'ok', 'رصيد «' + esc(F.account) + '» في الشيت ' + money(b) + (a ? '، وبعد السند <b>' + money(left) + '</b>' : '') + '.']);
     }
-    if (a) out.push(R.cashAuto({ type: 'cash', amount: a }) ? ['ok', 'السند ده بيتعتمد مع التسجيل ويتكتب في «24 دفتر النقدية» على طول.'] :
-      ['info', a > lim ? 'فوق حد اعتماد المحاسب (' + money(lim) + ')، فاعتماده للمدير.' : 'بيروح للمحاسب يعتمده، وبعدها يتكتب في «24 دفتر النقدية».']);
+    var tmp = { type: 'cash', kind: F.kind, amount: a, party: F.party, contract: F.contract, pr: F.pr };
+    if (R.guard && R.fin && R.fin.rep()) R.guard(tmp);
+    if (a) out.push(R.cashAuto(tmp) ? ['ok', 'السند ده بيتعتمد مع التسجيل ويتكتب في «24 دفتر النقدية» على طول.'] :
+      ['info', tmp.flags && tmp.flags.length ? 'السند ده هيروح للمدير يعتمده (فوق الحد أو من غير طلب دفع).' : a > lim ? 'فوق حد اعتماد المحاسب (' + money(lim) + ')، فاعتماده للمدير.' : 'بيروح للمحاسب يعتمده، وبعدها يتكتب في «24 دفتر النقدية».']);
+    if (R.fin) (R.fin.cashContext(F) || []).forEach(function (w) { out.push(w); });
     return out.map(function (w) { return alertBox(w[0], w[1]); }).join('');
   }
 
@@ -184,6 +199,8 @@
     }
     if (T === 'cash') {
       var ct = R.cashType(F.kind), c = F.contract ? R.contract(F.contract) : null;
+      if (R.role() !== 'site') b += '<div class="fld"><div class="fl">اختصار</div><div class="chips flat">' + PRESETS.map(function (pz) {
+        return '<button type="button" class="' + (F.kind === pz[2] ? 'on' : '') + '" data-act="preset" data-v="' + pz[0] + '">' + pz[1] + '</button>'; }).join('') + '</div></div>';
       b += dateField() + refField('kind', 'نوع الحركة', F.kind, F.kind ? ct.dir + ' — ' + (ct.cat || '') : '', 'اختار نوع الحركة', true) +
         (ct.dir === 'وارد/منصرف' && F.kind ? seg('dir', 'الاتجاه', [['in', 'وارد'], ['out', 'منصرف']], 'g2', true) : '') +
         refField('account', ct.dir === 'وارد' ? 'الحساب اللي استلم' : 'الحساب أو العهدة', F.account, balOf(F.account) != null ? 'رصيده ' + money(balOf(F.account)) : '', 'اختار الحساب', true) +
@@ -193,6 +210,7 @@
         (ct.dir !== 'داخلى' ? refField('party', 'الطرف', F.party ? R.party(F.party).name : '', F.party ? R.party(F.party).type : '', 'اختار الطرف', ct.needParty, ct.needParty ? '' : 'اختياري') : '') +
         (ct.dir !== 'داخلى' ? refField('contract', 'العقد', c ? F.contract + ' — ' + c.desc : '', c ? R.party(c.party).name : '', 'اختار العقد', ct.needContract, ct.needContract ? '' : 'اختياري') : '') +
         (F.contract ? textField('ipc', 'المستخلص', false, F.contract + '-07', false, 'اختياري', 'فاضي = على الحساب') : '') +
+        (/مقاول باطن/.test(F.kind) ? refField('pr', 'طلب الدفع المعتمد', F.pr ? F.pr + ' — ' + money((R.byNo(F.pr) || {}).amount) : '', F.pr ? (R.byNo(F.pr) || {}).desc || '' : '', 'اختار طلب الدفع', false, 'من غيره يروح للمدير') : '') +
         textField('ref', 'المرجع / رقم التحويل', false, 'رقم الشيك أو التحويل أو الإيصال', false, 'اختياري') +
         '<div id="f-cashinfo">' + cashInfo() + '</div>' +
         photoField('صورة الإيصال', R.role() !== 'site') + textField('notes', 'ملاحظات', false, '', 2, 'اختياري');
@@ -204,6 +222,73 @@
         textField('materials', 'التوريدات والمواد الواردة', false, '', 2, 'اختياري') + textField('plan', 'الأعمال المخططة لبكرة', false, '', 2, 'اختياري') +
         textField('issues', 'المعوقات / ملاحظات', false, '', 2, 'اختياري') + textField('safety', 'السلامة والصحة المهنية', false, '', 2, 'اختياري') +
         textField('engineer', 'مهندس الموقع', false, '', false) + photoField('صورة من الموقع', true);
+    }
+    if (T === 'co') {
+      var cb = F.boq ? R.boq(F.boq) : null, cv = cb && cb.rate && Number(F.change) ? cb.rate * Number(F.change) : null;
+      b += dateField() + refField('boq', 'البند', cb ? F.boq + ' — ' + cb.name : '', cb ? 'التعاقدى ' + qn(cb.qty) + ' ' + cb.unit + ' — المنفّذ ' + qn(cb.done) : '', 'بند من المقايسة', true) +
+        numField('change', 'التغيير في الكمية (+ زيادة / − نقص)', cb ? cb.unit : '', true, 'اكتب سالب للنقص، زي -12') +
+        autoField('قيمة الأمر بفئة العقد', 'f-value', cv != null ? money(cv) : '—') +
+        (cb ? '<div class="fh" id="f-coafter">الكمية بعد الأمر: <b>' + qn((Number(cb.qty) || 0) + (Number(F.change) || 0)) + ' ' + esc(cb.unit) + '</b></div>' : '') +
+        textField('reason', 'سبب التغيير', true, 'طلب العميل، تعديل رسم، ظروف موقع…', 2) +
+        seg('clientStatus', 'موقف العميل', [['مقدَّم', 'اتقدّم للعميل'], ['معتمد', 'العميل اعتمده']], 'g2', true) +
+        (F.clientStatus === 'معتمد' ? textField('clientRef', 'مرجع اعتماد العميل', false, 'رقم الخطاب أو المحضر', false, 'اختياري') : '') +
+        photoField('صورة خطاب العميل أو المحضر', true) + textField('notes', 'ملاحظات', false, '', 2, 'اختياري') +
+        '<div class="fh">بعد اعتماد المدير بيتكتب في «23 أوامر التغيير». «المعتمد» بس بيزوّد الكمية التعاقدية في المقايسة. لبند جديد خالص استخدم «بند مقايسة جديد».</div>';
+    }
+    if (T === 'nc') {
+      b += seg('kind', 'النوع', NCK, 'g2', true) + dateField() +
+        textField('subject', 'الموضوع', true, F.kind === 'DLY' ? 'مثال: تأخير توريد الرخام من المورد' : F.kind === 'RFI' ? 'مثال: منسوب الدرج غير واضح في اللوحة' : 'مثال: شروخ في لياسة الحائط الشمالي', false) +
+        textField('details', 'التفاصيل', true, '', 3) +
+        (F.kind === 'DLY' ? numField('delayDays', 'أيام التأخير المتوقعة', 'يوم', true, 'بتتسجّل علشان تبقى سند لو طلبت مد مدة') : '') +
+        refField('contract', 'العقد / المقاول', F.contract ? F.contract + ' — ' + R.party(R.contract(F.contract).party).name : '', '', 'اختار العقد', false, 'اختياري') +
+        textField('ref', 'مرجع (بند / لوحة / مكان)', false, 'C6-B134 أو A-301 أو الدور الأول', false, 'اختياري') +
+        textField('to', 'موجّه إلى', false, F.kind === 'RFI' ? 'الاستشاري' : 'المقاول المسؤول', false, 'اختياري') +
+        seg('priority', 'الأولوية', [['عادى'], ['عاجل'], ['حرج']], 'g3', true) +
+        '<div class="fld" id="w-due">' + '<label class="fl" for="f-due">مطلوب الرد / الإغلاق قبل<span class="tag">اختياري</span></label><div class="fb"><input type="date" id="f-due" data-f="due" value="' + esc(F.due) + '">' + IC.cal + '</div></div>' +
+        photoField('صورة', true) + locField() +
+        '<div class="fh">بعد الاعتماد بيتكتب في «62 المراسلات والمتابعة» بحالة «مفتوح»، ويتقفل من الشيت لما يتحل.</div>';
+    }
+    if (T === 'bi' || T === 'si') {
+      var bc = F.contract ? R.contract(F.contract) : null, bv = Number(F.qty) * Number(F.rate);
+      b += dateField() + refField('contract', T === 'bi' ? 'عقد العميل' : 'عقد الباطن أو أمر التوريد', bc ? F.contract + ' — ' + bc.desc : '', bc ? R.party(bc.party).name : '', 'اختار العقد', true) +
+        refField('section', 'القسم', F.section, '', 'رخام، تشطيبات، نجارة…', true) +
+        textField('name', 'بيان البند', true, 'مثال: وزرة رخام بيانكو 10 سم — السلم الداخلي', 2) +
+        refField('unit', 'الوحدة', F.unit, '', 'م2، م.ط، عدد…', true) +
+        '<div class="two">' + numField('qty', T === 'bi' ? 'الكمية التعاقدية' : 'الكمية', F.unit, true) + numField('rate', 'الفئة', R.cur(), true) + '</div>' +
+        autoField('القيمة', 'f-value', bv ? money(bv) : '—') +
+        (T === 'si' ? refField('link', 'بند العميل المرتبط', F.link ? F.link + ' — ' + R.boq(F.link).name : '', F.link && R.boq(F.link).rate ? 'فئة العميل ' + num(R.boq(F.link).rate) : '', 'علشان هامش البند يتحسب', false, 'اختياري') : '') +
+        (T === 'bi' ? textField('co', 'أمر التغيير', false, 'CO-004', false, 'اختياري', 'لو البند جاي من أمر تغيير') : '') +
+        '<div id="f-dup">' + (R.fin ? R.fin.itemHints(F) : '') + '</div>' + textField('notes', 'ملاحظات', false, '', 2, 'اختياري') +
+        '<div class="fh">الكود بيتعمل لوحده (آخر كود في العقد + 1) لما المدير يعتمد، والبند يتكتب في «' + (T === 'bi' ? '12 المقايسة' : '13 بنود الباطن') + '».</div>';
+    }
+    if (T === 'pt') {
+      b += textField('name', 'الاسم (الشهرة)', true, 'مثال: محمود عبد العال', false) + '<div id="f-dup">' + (R.fin ? R.fin.partyHints(F) : '') + '</div>' +
+        seg('ptype', 'النوع', [['عميل'], ['مقاول باطن'], ['مورد'], ['موظف'], ['شريك'], ['أخرى']], 'g3', true) +
+        textField('spec', 'التخصص / النشاط', false, 'محارة، رخام، مواد بناء…', false, 'اختياري') + textField('phone', 'التليفون', false, '01xxxxxxxxx', false, 'اختياري') +
+        textField('legal', 'الاسم القانوني الكامل', false, '', false, 'اختياري') + textField('tax', 'الرقم الضريبي', false, '', false, 'اختياري') + textField('notes', 'ملاحظات', false, '', 2, 'اختياري') +
+        '<div class="fh">بيتضاف في «12 الأطراف» بالملف الرئيسي برقم PTY جديد، وبيظهر في قوائم كل المشاريع.</div>';
+    }
+    if (T === 'pr') {
+      var pc = F.contract ? R.contract(F.contract) : null;
+      b += dateField() + refField('contract', 'عقد الباطن أو التوريد', pc ? F.contract + ' — ' + pc.desc : '', pc ? R.party(pc.party).name : '', 'اختار العقد', true) +
+        '<div id="f-acct">' + (R.fin ? R.fin.contractCard(F.contract, Number(F.amount) || 0) : '') + '</div>' +
+        numField('amount', 'المبلغ المطلوب', R.cur(), true) + textField('ipc', 'مستخلص الباطن', false, (F.contract || 'S1') + '-03', false, 'اختياري') +
+        textField('desc', 'سبب الطلب', true, 'مثال: دفعة على أعمال الرخام المعتمدة لحد 30/11', 2) + textField('notes', 'ملاحظات', false, '', 2, 'اختياري') +
+        '<div class="fh">المدير بيعتمد الطلب، وبعدها المحاسب يصرف عليه سند «صرف لمقاول باطن» مربوط برقمه. الصرف من غير طلب معتمد بيروح للمدير.</div>';
+    }
+    if (T === 'ev') {
+      var ec = F.contract ? R.contract(F.contract) : null, sc = [['1'], ['2'], ['3'], ['4'], ['5']];
+      b += dateField() + refField('contract', 'المقاول والعقد', ec ? F.contract + ' — ' + R.party(ec.party).name : '', ec ? ec.desc : '', 'اختار عقد الباطن', true) +
+        seg('quality', 'جودة الشغل', sc, 'g5', true) + seg('time', 'الالتزام بالمواعيد', sc, 'g5', true) + seg('safety', 'السلامة والنظافة', sc, 'g5', true) + seg('coop', 'التعاون والتواصل', sc, 'g5', true) +
+        textField('notes', 'ملاحظات', false, 'إيه اللي يتحسّن؟', 2, 'اختياري') + '<div class="fh">1 = ضعيف، 5 = ممتاز. التقييمات بتتجمع في «تقييم المقاولين» علشان تختار مقاولين المشاريع الجاية.</div>';
+    }
+    if (T === 'rec') {
+      var sb = balOf(F.account), df = F.account && String(F.stmtBalance).trim() !== '' ? Number(F.stmtBalance) - (sb || 0) : null;
+      b += dateField('date', 'تاريخ الكشف') + refField('account', 'الحساب', F.account, sb != null ? 'رصيده في الشيت ' + money(sb) : '', 'البنك أو إنستاباي أو المحفظة', true) +
+        numField('stmtBalance', 'الرصيد في كشف البنك / التطبيق', R.cur(), true, 'اكتب سالب لو الكشف بالسالب') +
+        '<div id="f-recdiff">' + (df != null ? (Math.abs(df) < 1 ? alertBox('ok', 'مطابق للشيت.') : alertBox('warn', 'الفرق <b>' + money(df) + '</b> — ' + (df > 0 ? 'الكشف أكتر من الشيت: غالبًا وارد ما اتسجّلش.' : 'الشيت أكتر من الكشف: غالبًا صرف ما اتسجّلش أو اتسجّل على حساب غلط.'))) : '') + '</div>' +
+        photoField('صورة كشف البنك', true) + textField('notes', 'ملاحظات', false, 'السندات اللي ناقصة أو المتسجلة غلط', 2, 'اختياري') +
+        '<div class="fh">المطابقة بتتحفظ في سجل التطبيق بتاريخها، ومحتاجة تتعمل لكل حساب مرة في الشهر على الأقل.</div>';
     }
     var foot = '<div class="fbar"><button class="btn" data-act="save">' + IC.check + (F.edit ? 'احفظ وأعد الإرسال' : 'احفظ وأرسل') + '</button><button class="btn out fit" data-act="cancel">' + (F.edit ? 'رجوع' : 'إلغاء') + '</button></div>';
     return R.head({ title: F.edit ? 'تعديل ' + (R.byKey(F.edit).no || '') : FORM[T], back: true, noSync: true, pbar: !F.edit }) +
@@ -234,7 +319,13 @@
         .sort(function (a, b) { return (b.w ? 1 : 0) - (a.w ? 1 : 0); });
       if (F.type === 'mt' || !R.cashType(F.kind).needParty) items.unshift({ v: '', name: 'بدون طرف' });
     }
-    if (k === 'contract') {
+    if (k === 'contract' && F.type !== 'cash') {
+      title = 'العقد';
+      var okc = F.type === 'bi' ? /^C/ : ['si', 'pr', 'ev'].indexOf(F.type) >= 0 ? /^[SP]/ : /./;
+      items = (S.data.contracts || []).filter(function (c) { return okc.test(c[0]); }).map(function (c) { return { v: c[0], code: c[0], name: c[3], sub: R.party(c[2]).name + ' — ' + c[4] }; });
+      if (F.type === 'nc') items.unshift({ v: '', name: 'بدون عقد' });
+    }
+    else if (k === 'contract') {
       var kd = F.kind || '', pref = /عميل/.test(kd) ? 'C' : /باطن/.test(kd) ? 'S' : /مورد/.test(kd) ? 'P' : '';
       title = 'العقد';
       items = (S.data.contracts || []).filter(function (c) { return !pref || c[0].charAt(0) === pref; }).filter(function (c) { return !F.party || c[2] === F.party || pref === 'C'; })
@@ -250,13 +341,23 @@
       title = k === 'account' ? 'الحساب أو العهدة' : 'إلى حساب';
       items = (L.accounts || []).filter(function (a) { return k === 'account' || a !== F.account; }).map(function (a) { var bl = balOf(a); return { v: a, name: a, end: bl != null ? money(bl) : '' }; });
     }
+    if (k === 'section') { title = 'القسم'; items = (L.sections || []).map(function (x) { return { v: x, name: x }; }); }
+    if (k === 'link') { title = 'بند العميل المرتبط'; items = [{ v: '', name: 'بدون ربط' }].concat(boqItems(true, false)); }
+    if (k === 'pr') {
+      title = 'طلب الدفع المعتمد';
+      items = R.docs(function (x) { return x.type === 'pr' && x.status === 'معتمد' && (!F.contract || x.contract === F.contract); }).map(function (x) {
+        var left = (Number(x.amount) || 0) - R.docs(function (y) { return y.type === 'cash' && y.pr === x.no && y.status !== 'مرفوض'; }).reduce(function (s2, y) { return s2 + (Number(y.amount) || 0); }, 0);
+        return { v: x.no, code: x.no, name: x.desc, sub: x.contract + ' — المتبقي ' + money(left), end: money(x.amount) }; });
+      items.unshift({ v: '', name: 'بدون طلب (يروح للمدير)' });
+    }
     if (k === 'material') { title = 'نوع الخامة'; items = (L.materials || []).map(function (x) { return { v: x, name: x }; }); }
     if (k === 'unit') { title = 'الوحدة'; items = (L.units || []).map(function (x) { return { v: x, name: x }; }); }
     if (!items.length) return R.toast('القائمة دي فاضية في ملف المشروع. كلّم مدير المنظومة.');
     R.openSheet({ title: title, items: items, value: val, search: items.length > 6, onPick: function (v) {
       F[k] = v; delete F.errs[k];
       if (k === 'kind') { var ct = R.cashType(v); if (ct.dir === 'داخلى') { F.party = ''; F.contract = ''; } if (!ct.needContract && F.contract && F.contract.charAt(0) !== (/عميل/.test(v) ? 'C' : 'S')) F.contract = ''; }
-      if (k === 'contract' && v && !F.party) { var c = R.contract(v); if (c.party) F.party = c.party; }
+      if (k === 'contract' && v && !F.party && F.type === 'cash') { var c = R.contract(v); if (c.party) F.party = c.party; }
+      if (k === 'pr' && v) { var rq = R.byNo(v); if (rq) { F.contract = rq.contract; F.party = R.contract(rq.contract).party || F.party; if (!F.amount) F.amount = String(rq.amount); } }
       if (k === 'party' && F.contract && R.contract(F.contract).party !== v && F.contract.charAt(0) !== 'C') F.contract = '';
       if (k === 'material' && !F.unit) { F.unit = /حديد/.test(v) ? ((L.units || []).indexOf('كجم') >= 0 ? 'كجم' : '') : /خرسانة/.test(v) ? 'م3' : ''; }
       saveDraft(); R.render(true);
@@ -302,6 +403,17 @@
       if (F.ipc && !/^[CSP]\d{1,2}-\d{2}$/.test(String(F.ipc).trim())) e.ipc = 'كود المستخلص زي ' + (F.contract || 'C1') + '-07';
       if (R.role() === 'site' && !F.photo) e.photo = 'صوّر الإيصال قبل الحفظ';
     }
+    if (T === 'cash' && F.kind === 'تحصيل من العميل' && !F.contract) e.contract = 'اربط الدفعة بعقد العميل علشان كشف حسابه يطلع كامل';
+    var txt = function (k, m) { if (!String(F[k] || '').trim()) e[k] = m; };
+    var anyN = function (k, m) { var v = n(k); if (v == null || isNaN(v)) e[k] = m; return v; };
+    if (T === 'co') { if (!F.boq) e.boq = 'اختار البند'; var ch = anyN('change', 'اكتب التغيير'); if (ch === 0) e.change = 'التغيير ما ينفعش يبقى صفر'; txt('reason', 'اكتب السبب'); }
+    if (T === 'nc') { txt('subject', 'اكتب الموضوع'); txt('details', 'اكتب التفاصيل'); if (F.kind === 'DLY') pos('delayDays', 'اكتب أيام التأخير'); }
+    if (T === 'bi' || T === 'si') { if (!F.contract) e.contract = 'اختار العقد'; if (!F.section) e.section = 'اختار القسم'; txt('name', 'اكتب البيان'); if (!F.unit) e.unit = 'اختار الوحدة'; pos('qty'); pos('rate');
+      if (T === 'bi' && F.co && !/^CO-\d{3}$/i.test(String(F.co).trim())) e.co = 'رقم الأمر زي CO-004'; }
+    if (T === 'pt') { txt('name', 'اكتب الاسم'); if (!F.ptype) e.ptype = 'اختار النوع'; if (F.phone && !/^[0-9+\s]{7,16}$/.test(F.phone)) e.phone = 'رقم مش مقروء'; if (R.fin && R.fin.partyDup(F)) e.name = 'الطرف ده موجود قبل كده'; }
+    if (T === 'pr') { if (!F.contract) e.contract = 'اختار العقد'; pos('amount'); txt('desc', 'اكتب سبب الطلب'); }
+    if (T === 'ev') { if (!F.contract) e.contract = 'اختار العقد'; ['quality', 'time', 'safety', 'coop'].forEach(function (k) { if (!F[k]) e[k] = 'اختار من 1 لـ 5'; }); }
+    if (T === 'rec') { if (!F.account) e.account = 'اختار الحساب'; anyN('stmtBalance', 'اكتب رصيد الكشف'); }
     if (T === 'dr') {
       if (!String(F.works || '').trim()) e.works = 'اكتب الأعمال المنفذة';
       ['labor', 'equipment'].forEach(function (k) { var v = n(k); if (v != null && !(v >= 0)) e[k] = 'رقم مش مقروء'; });
@@ -331,6 +443,14 @@
       d.dir = ct.dir === 'وارد' ? 'in' : ct.dir === 'وارد/منصرف' ? F.dir : 'out';
       if (ct.dir === 'داخلى') d.toAccount = F.toAccount; else { d.party = F.party || ''; d.contract = F.contract || ''; d.ipc = s('ipc').toUpperCase(); }
     }
+    if (T === 'cash' && F.pr && /مقاول باطن/.test(F.kind)) d.pr = F.pr;
+    if (T === 'co') { d.boq = F.boq; d.change = n('change'); d.reason = s('reason'); d.clientStatus = F.clientStatus; d.clientRef = s('clientRef'); }
+    if (T === 'nc') { d.kind = F.kind; d.subject = s('subject'); d.details = s('details'); d.to = s('to'); d.priority = F.priority || 'عادى'; d.due = F.due || ''; d.contract = F.contract || ''; d.ref = s('ref'); if (F.kind === 'DLY') d.delayDays = n('delayDays'); }
+    if (T === 'bi' || T === 'si') { d.contract = F.contract; d.section = F.section; d.name = s('name'); d.unit = F.unit; d.qty = n('qty'); d.rate = n('rate'); if (T === 'bi') d.co = s('co').toUpperCase(); else d.link = F.link || ''; }
+    if (T === 'pt') { ['name', 'legal', 'spec', 'phone', 'tax'].forEach(function (k) { d[k] = s(k); }); d.ptype = F.ptype; delete d.photo; }
+    if (T === 'pr') { d.contract = F.contract; d.amount = n('amount'); d.ipc = s('ipc').toUpperCase(); d.desc = s('desc'); }
+    if (T === 'ev') { d.contract = F.contract; ['quality', 'time', 'safety', 'coop'].forEach(function (k) { d[k] = Number(F[k]); }); }
+    if (T === 'rec') { d.account = F.account; d.stmtBalance = n('stmtBalance'); var sb2 = balOf(F.account); d.sysBalance = sb2 || 0; d.diff = Math.round((d.stmtBalance - d.sysBalance) * 100) / 100; }
     if (T === 'dr') { d.weather = F.weather || ''; if (n('labor') != null) d.labor = n('labor'); if (n('equipment') != null) d.equipment = n('equipment');
       ['works', 'materials', 'plan', 'issues', 'safety', 'engineer'].forEach(function (k) { d[k] = s(k); }); }
     var op = { action: F.edit ? 'resubmit' : 'submit', key: F.edit ? R.uid() : F.key, target: F.edit || null, at: Date.now(), doc: d };
@@ -344,7 +464,7 @@
   }
 
   /* ---------- سجلاتي ---------- */
-  var FILTERS = [['', 'الكل'], ['qs', 'الحصر'], ['sq', 'الباطن'], ['ir', 'الفحص'], ['mt', 'التوريد'], ['cash', 'السندات'], ['dr', 'التقارير']];
+  var FILTERS = [['', 'الكل'], ['qs', 'الحصر'], ['sq', 'الباطن'], ['ir', 'الفحص'], ['mt', 'التوريد'], ['cash', 'السندات'], ['dr', 'التقارير'], ['co', 'أوامر التغيير'], ['nc', 'الملاحظات'], ['pr', 'طلبات الدفع'], ['bi', 'بنود جديدة'], ['ev', 'التقييمات'], ['rec', 'المطابقات']];
   function gh(text, n, tone, s) { return '<div class="gh ' + (tone || '') + '">' + esc(text) + (n != null ? '<span class="n">' + n + '</span>' : '') + (s ? '<span class="s">' + s + '</span>' : '') + '</div>'; }
   function viewMine() {
     var f = S.tab.mine || '', inF = function (x) { return !f || x.type === f; };
@@ -370,6 +490,14 @@
   R.views.mine = viewMine;
   R.acts.pick = function (b) { pick(b.getAttribute('data-f')); };
   R.acts.seg = function (b) { var k = b.getAttribute('data-f'), v = b.getAttribute('data-v'); F[k] = F[k] === v && k === 'weather' ? '' : v; delete F.errs[k]; saveDraft(); R.render(true); };
+  R.acts.preset = function (b) {
+    var v = b.getAttribute('data-v'), pz = PRESETS.filter(function (x) { return x[0] === v; })[0]; if (!pz || !F) return;
+    F.kind = pz[2]; F.party = ''; F.contract = ''; F.ipc = ''; F.pr = ''; F.errs = {};
+    if (v === 'client') { var cc = (S.data.contracts || []).filter(function (c) { return /^C/.test(c[0]); }); if (cc.length === 1) { F.contract = cc[0][0]; F.party = cc[0][2]; } }
+    if (v === 'exp') F.party = '';
+    saveDraft(); R.render(true);
+    if (R.fin) R.fin.load();
+  };
   R.acts.loc = function () { F.loc = null; asked = F.key; paintLoc(); locate(); };
   R.acts.save = function () { save(); };
   R.acts.cancel = function () {
@@ -381,13 +509,21 @@
   R.inputs.push(function (e) {
     var k = e.target.getAttribute && e.target.getAttribute('data-f'); if (!k || !F) return false;
     var v = e.target.value;
-    if (NUMS.indexOf(k) >= 0) v = v.replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(/٫/g, '.').replace(/[^\d.]/g, '');
+    if (NUMS.indexOf(k) >= 0) { v = v.replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(/٫/g, '.').replace(/[−–]/g, '-');
+      v = SIGNED.indexOf(k) >= 0 ? v.replace(/[^\d.\-]/g, '').replace(/(?!^)-/g, '') : v.replace(/[^\d.]/g, ''); }
     if (v !== e.target.value) e.target.value = v;
     F[k] = v;
     if (F.errs[k]) { delete F.errs[k]; var w = document.getElementById('e-' + k); if (w) w.remove(); var fb = e.target.closest('.fb'); if (fb) fb.classList.remove('err'); e.target.removeAttribute('aria-invalid'); }
     if ((F.type === 'qs' || F.type === 'sq') && k === 'qty') { var ov = $('#f-over'), fv = $('#f-value'), ev = estValue(); if (ov) ov.innerHTML = overHtml(); if (fv) fv.textContent = ev != null ? money(ev) : '—'; }
     if (F.type === 'mt' && (k === 'qtyTicket' || k === 'qtyScale')) { var df = $('#f-diff'), r = scaleDiff(); if (df) df.innerHTML = r != null ? (Math.abs(r) > 0.03 ? alertBox('warn', 'فرق الميزان عن البونة <b>' + num(r * 100, 1) + '%</b>.') : '<div class="fh">فرق الميزان عن البونة ' + num(r * 100, 1) + '%.</div>') : ''; }
     if (F.type === 'cash' && k === 'amount') { var ci = $('#f-cashinfo'); if (ci) ci.innerHTML = cashInfo(); }
+    if (F.type === 'co' && k === 'change') { var cb2 = R.boq(F.boq), fv2 = $('#f-value'), fa = $('#f-coafter'); if (fv2) fv2.textContent = cb2.rate && Number(v) ? money(cb2.rate * Number(v)) : '—'; if (fa) fa.innerHTML = 'الكمية بعد الأمر: <b>' + qn((Number(cb2.qty) || 0) + (Number(v) || 0)) + ' ' + esc(cb2.unit || '') + '</b>'; }
+    if ((F.type === 'bi' || F.type === 'si') && (k === 'qty' || k === 'rate')) { var fv3 = $('#f-value'), q3 = Number(F.qty) * Number(F.rate); if (fv3) fv3.textContent = q3 ? money(q3) : '—'; var fd = $('#f-dup'); if (fd && R.fin) fd.innerHTML = R.fin.itemHints(F); }
+    if ((F.type === 'bi' || F.type === 'si') && k === 'name') { var fd2 = $('#f-dup'); if (fd2 && R.fin) fd2.innerHTML = R.fin.itemHints(F); }
+    if (F.type === 'pt' && (k === 'name' || k === 'phone')) { var fd3 = $('#f-dup'); if (fd3 && R.fin) fd3.innerHTML = R.fin.partyHints(F); }
+    if (F.type === 'pr' && k === 'amount') { var fa2 = $('#f-acct'); if (fa2 && R.fin) fa2.innerHTML = R.fin.contractCard(F.contract, Number(v) || 0); }
+    if (F.type === 'rec' && k === 'stmtBalance') { var rd = $('#f-recdiff'), sb3 = balOf(F.account), d3 = String(v).trim() !== '' && v !== '-' ? Number(v) - (sb3 || 0) : null;
+      if (rd) rd.innerHTML = d3 != null ? (Math.abs(d3) < 1 ? alertBox('ok', 'مطابق للشيت.') : alertBox('warn', 'الفرق <b>' + money(d3) + '</b> — ' + (d3 > 0 ? 'الكشف أكتر من الشيت: غالبًا وارد ما اتسجّلش.' : 'الشيت أكتر من الكشف: غالبًا صرف ما اتسجّلش أو اتسجّل على حساب غلط.'))) : ''; }
     saveDraft(); return true;
   });
   R.changes.push(function (e) {
@@ -403,6 +539,7 @@
     return true;
   });
   R.on.render = (R.on.render || []).concat([function (r) {
-    if ((r.name === 'new' || r.name === 'edit') && F && F.type !== 'dr' && F.type !== 'cash' && !F.loc && asked !== F.key) { asked = F.key; locate(); }
+    if ((r.name === 'new' || r.name === 'edit') && F && ['qs', 'sq', 'ir', 'mt', 'nc'].indexOf(F.type) >= 0 && !F.loc && asked !== F.key) { asked = F.key; locate(); }
+    if ((r.name === 'new' || r.name === 'edit') && F && ['cash', 'pr', 'bi', 'si', 'pt'].indexOf(F.type) >= 0 && R.fin) R.fin.load();
   }]);
 });

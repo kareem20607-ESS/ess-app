@@ -4,7 +4,15 @@
   'use strict';
   var S = R.S, IC = R.IC, esc = R.esc, num = R.num, qn = R.qn, money = R.money;
   var REASONS = ['الكمية غير مطابقة', 'بند أو عقد خطأ', 'صورة غير واضحة', 'المبلغ غير مطابق', 'مستند مكرر', 'أخرى'];
-  var TABS = [['', 'الكل'], ['qs', 'الحصر'], ['sq', 'الباطن'], ['ir', 'الفحص'], ['mt', 'التوريد'], ['cash', 'السندات'], ['dr', 'التقارير']];
+  var TABS = [['', 'الكل'], ['qs', 'الحصر'], ['sq', 'الباطن'], ['ir', 'الفحص'], ['mt', 'التوريد'], ['cash', 'السندات'], ['dr', 'التقارير'], ['co', 'أوامر التغيير'], ['nc', 'الملاحظات'], ['pr', 'طلبات الدفع'], ['bi', 'بنود جديدة'], ['si', 'بنود باطن']];
+  var FLAG = {
+    overCap: ['warn', 'السلفة أكبر من حد الشريك من الربح المحقق نقديًا.'],
+    notPartner: ['err', 'الطرف مش في قائمة شركاء المشروع.'],
+    overApproved: ['warn', 'الدفعة أكبر من مستحق المقاول على أعماله المعتمدة بعد التأمين.'],
+    noPr: ['info', 'من غير طلب دفع معتمد، فاعتماده للمدير.'],
+    badPr: ['err', 'طلب الدفع المربوط مش معتمد أو مش لنفس العقد.'],
+    overPr: ['warn', 'الدفعة أكبر من المتبقي في طلب الدفع.']
+  };
   var rej = { reason: '', note: '', key: '', err: '' };
   var ed = { key: '', approvedQty: '', result: '' };
   var busy = false;
@@ -36,6 +44,14 @@
       if (!x.photo) w.push(['info', 'من غير صورة إيصال.']);
     }
     if (x.type === 'dr' && R.docs(function (y) { return y.type === 'dr' && y.date === x.date && y.status === 'معتمد'; }).length) w.push(['err', 'فيه تقرير معتمد لنفس اليوم؛ الشيت بيقبل تقرير واحد لكل يوم.']);
+    (x.flags || []).forEach(function (f) { if (FLAG[f]) w.push(FLAG[f]); });
+    var g = x.guard || {};
+    if (g.allowed != null) w.push([x.amount > g.allowed ? 'warn' : 'ok', 'الربح المحقق نقديًا ' + money(g.realized) + '؛ نصيب الشريك ' + num(g.share * 100, 0) + '%، سحب قبل كده ' + money(g.withdrawn) + '، والمسموح دلوقتي ' + money(g.allowed) + '.']);
+    if (g.available != null) w.push([x.amount > g.available ? 'warn' : 'ok', 'أعماله المعتمدة ' + money(g.works) + '، اتدفع له ' + money(g.paid) + '، تأمين ' + num((g.ret || 0) * 100, 0) + '%، والمتاح للصرف ' + money(g.available) + '.']);
+    if (g.prLeft != null) w.push(['info', 'المتبقي في طلب الدفع ' + x.pr + ': ' + money(g.prLeft) + '.']);
+    if (x.type === 'co') { var cb = R.boq(x.boq); if (!cb.name || cb.name === x.boq) w.push(['err', 'البند مش في المقايسة.']); else w.push(['info', 'الكمية بعد الأمر ' + qn((Number(cb.qty) || 0) + Number(x.change)) + ' ' + esc(cb.unit) + (x.clientStatus === 'معتمد' ? '، والعميل اعتمده.' : '، ولسه مقدَّم للعميل.')]); }
+    if ((x.type === 'bi' || x.type === 'si') && R.fin) { var h = R.fin.itemHints(x, true); if (h) w.push(['warn', h]); }
+    if (x.type === 'pr' && R.fin) { var cc = R.fin.contractInfo(x.contract); if (cc) w.push([x.amount > cc.available ? 'warn' : 'ok', 'أعمال المقاول المعتمدة ' + money(cc.works) + '، اتدفع له ' + money(cc.paid) + '، والمتاح بعد التأمين ' + money(cc.available) + '.']); }
     return w;
   }
   function clean(x) { return !warnings(x).some(function (w) { return w[0] === 'warn' || w[0] === 'err'; }); }
@@ -105,8 +121,20 @@
       if (x.toAccount) kv.push(['إلى حساب', x.toAccount]);
       kv.push(['نوع الحركة', x.kind], ['الطرف', x.party ? R.party(x.party).name : '—'], ['العقد', x.contract || '—'], ['المستخلص', x.ipc || 'على الحساب'], ['المرجع', x.ref || '—'], ['التاريخ', x.date]);
     }
+    if (x.type === 'cash' && x.pr) kv.push(['طلب الدفع', x.pr]);
+    if (x.type === 'co') { var cb = R.boq(x.boq); kv = [['البند', x.boq], ['التغيير', (x.change > 0 ? '+' : '') + qn(x.change) + ' ' + (cb.unit || '')], ['الفئة', money(cb.rate)], ['قيمة الأمر', money(R.value(x))], ['موقف العميل', x.clientStatus === 'معتمد' ? 'معتمد' + (x.clientRef ? ' — ' + x.clientRef : '') : 'مقدَّم'], ['التاريخ', x.date]]; }
+    if (x.type === 'nc') kv = [['النوع', R.NC_NAME[x.kind] || x.kind], ['الأولوية', x.priority || 'عادى'], ['العقد', x.contract || '—'], ['المرجع', x.ref || '—'], ['موجّه إلى', x.to || '—'], ['مطلوب قبل', x.due || '—'], ['التاريخ', x.date]].concat(x.kind === 'DLY' ? [['أيام التأخير', x.delayDays]] : []);
+    if (x.type === 'bi' || x.type === 'si') kv = [['العقد', x.contract], ['القسم', x.section], ['الوحدة', x.unit], ['الكمية', qn(x.qty)], ['الفئة', money(x.rate)], ['القيمة', money(R.value(x))]].concat(x.link ? [['بند العميل', x.link + ' — فئة ' + num(R.boq(x.link).rate)]] : []).concat(x.co ? [['أمر التغيير', x.co]] : []);
+    if (x.type === 'pt') kv = [['الاسم', x.name], ['النوع', x.ptype], ['التخصص', x.spec || '—'], ['التليفون', x.phone || '—'], ['الاسم القانوني', x.legal || '—'], ['الرقم الضريبي', x.tax || '—']];
+    if (x.type === 'pr') kv = [['العقد', x.contract], ['المقاول', R.party(R.contract(x.contract).party).name], ['المبلغ', money(x.amount)], ['المستخلص', x.ipc || '—'], ['التاريخ', x.date]];
+    if (x.type === 'ev') kv = [['العقد', x.contract], ['المقاول', R.party(R.contract(x.contract).party).name], ['الجودة', x.quality + ' / 5'], ['المواعيد', x.time + ' / 5'], ['السلامة', x.safety + ' / 5'], ['التعاون', x.coop + ' / 5']];
+    if (x.type === 'rec') kv = [['الحساب', x.account], ['رصيد الكشف', money(x.stmtBalance)], ['رصيد الشيت', money(x.sysBalance)], ['الفرق', money(x.diff)], ['التاريخ', x.date]];
     if (x.type === 'dr') kv = [['التاريخ', x.date + ' — ' + R.dayName(R.isoTime(x.date))], ['الطقس', x.weather || '—'], ['العمالة', x.labor != null ? x.labor + ' عامل' : '—'], ['المعدات', x.equipment != null ? x.equipment + ' معدة' : '—'], ['مهندس الموقع', x.engineer || x.byName || '—']];
     var html = '<div class="kv2">' + kv.map(function (k) { return '<div><div class="k">' + k[0] + '</div><div class="v">' + esc(k[1]) + '</div></div>'; }).join('') + '</div>';
+    if (x.type === 'co' && x.reason) html += '<div class="para"><div class="k">السبب</div><div class="v">' + esc(x.reason) + '</div></div>';
+    if (x.type === 'nc') html += '<div class="para"><div class="k">' + esc(x.subject || '') + '</div><div class="v">' + esc(x.details || '').replace(/\n/g, '<br>') + '</div></div>';
+    if ((x.type === 'pr' || x.type === 'bi' || x.type === 'si') && (x.desc || x.name)) html += '<div class="para"><div class="k">' + (x.type === 'pr' ? 'سبب الطلب' : 'البيان') + '</div><div class="v">' + esc(x.desc || x.name) + '</div></div>';
+    if (x.notes && ['co', 'nc', 'bi', 'si', 'pt', 'pr', 'ev', 'rec'].indexOf(x.type) >= 0) html += '<div class="para"><div class="k">ملاحظات</div><div class="v">' + esc(x.notes) + '</div></div>';
     if (x.type === 'dr') html += [['الأعمال المنفذة', x.works], ['التوريدات والمواد', x.materials], ['المخطط لبكرة', x.plan], ['المعوقات', x.issues], ['السلامة', x.safety]].filter(function (p) { return p[1]; })
       .map(function (p) { return '<div class="para"><div class="k">' + p[0] + '</div><div class="v">' + esc(p[1]).replace(/\n/g, '<br>') + '</div></div>'; }).join('');
     return html;
@@ -117,6 +145,13 @@
     if (x.type === 'mt') return x.material + (x.party ? ' — ' + R.party(x.party).name : '');
     if (x.type === 'cash') return x.desc || x.kind;
     if (x.type === 'dr') return 'تقرير الموقع — ' + R.dateLong(R.isoTime(x.date));
+    if (x.type === 'co') return 'أمر تغيير — ' + R.boq(x.boq).name;
+    if (x.type === 'nc') return (R.NC_NAME[x.kind] || 'ملاحظة') + ': ' + (x.subject || '');
+    if (x.type === 'bi' || x.type === 'si') return x.name || '';
+    if (x.type === 'pt') return 'طرف جديد: ' + (x.name || '');
+    if (x.type === 'pr') return 'طلب دفع — ' + R.party(R.contract(x.contract).party).name;
+    if (x.type === 'ev') return 'تقييم ' + R.party(R.contract(x.contract).party).name;
+    if (x.type === 'rec') return 'مطابقة ' + x.account;
     return '';
   }
   /* تعديلات المعتمِد قبل الترحيل */
@@ -199,7 +234,9 @@
       edits = { result: ed.result, replyDate: R.today() };
     }
     var sheet = R.SHEET[x.type];
-    var text = (edits && edits.approvedQty != null ? 'بكمية معتمدة ' + qn(edits.approvedQty) + ' بدل ' + qn(x.qty) + '. ' : '') + 'هيتكتب في «' + sheet + '» في ملف المشروع وياخد رقمه من الشيت، ويتقفل.';
+    var text = (edits && edits.approvedQty != null ? 'بكمية معتمدة ' + qn(edits.approvedQty) + ' بدل ' + qn(x.qty) + '. ' : '') +
+      (R.LOG_ONLY.indexOf(x.type) >= 0 ? 'هيتعتمد ويتسجّل في «72 سجل التطبيق»' + (x.type === 'pr' ? '، والمحاسب يقدر يصرف عليه.' : '.') :
+        x.type === 'pt' ? 'هيتضاف في «12 الأطراف» بالملف الرئيسي برقم جديد.' : 'هيتكتب في «' + sheet + '» في ملف المشروع وياخد رقمه من الشيت، ويتقفل.');
     R.confirmBox({ title: 'اعتماد ' + (x.no || '') + '؟', text: text, ok: 'اعتماد وترحيل', onOk: function () {
       if (busy) return; busy = true;
       R.toast('بنكتب في ملف المشروع…');

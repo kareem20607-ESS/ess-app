@@ -34,7 +34,8 @@
     var r0 = rep();
     if (r0) { if (Date.now() - (r0.at || 0) > 5 * 60e3) load(); return ''; }
     load();
-    return '<div class="card pad empty-lite">' + IC.clock + '<b>بنجيب أرقام المشروع…</b><span>' + esc(t || 'من ملف المشروع على Google Sheets.') + (navigator.onLine === false ? ' محتاجة نت أول مرة.' : '') + '</span></div>';
+    return '<div class="card pad empty-lite">' + (window.ESS_ART ? '<div class="mascot">' + window.ESS_ART.burgul('ruler', 76) + '</div>' : IC.clock) + '<b>بنجيب أرقام المشروع…</b><span>' + esc(t || 'من ملف المشروع على Google Sheets.') +
+      ' أول مرة بتاخد لحد نص دقيقة، وبعدها بتفتح على طول.' + (navigator.onLine === false ? ' محتاجة نت أول مرة.' : '') + '</span></div>';
   }
 
   /* ---------- الحسابات (نفس منطق السكريبت) ---------- */

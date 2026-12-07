@@ -24,7 +24,7 @@
  */
 
 var ESS = {
-  VERSION: '2026-12-07.3',
+  VERSION: '2026-12-07.4',
   CLIENT_ID: '1056725226044-sa1oso1svf0ro3vuamvr1mijg1sf00hm.apps.googleusercontent.com',
   MASTER_ID: '1b2xAjC7MnefS9X9kCdqQLWkFQoWLKhr1Dml72aOh2Yo',      // ESS-ADM-001 — المنظومة الرئيسية v3
   APP_URL: 'https://kareem20607-ess.github.io/ess-app/',
@@ -1014,7 +1014,7 @@ function essReportsFull_(p) {
   var f = essFin_(p), ss = essFile_(p.id);
   var ipc = function (name, paidCol) {
     var sh = ss.getSheetByName(name); if (!sh) return [];
-    return essTable_(sh).filter(function (r) { return String(r['كود المستخلص'] || '').trim() && String(r['العقد'] || '').trim(); }).map(function (r) {
+    return essTable_(sh).filter(function (r) { return r._row <= 107 && /^[CSP]\d+-\d+$/.test(String(r['كود المستخلص'] || '').trim()) && String(r['العقد'] || '').trim(); }).map(function (r) {
       return [String(r['كود المستخلص']).trim(), String(r['العقد']).trim(), essNum_(r['رقم المستخلص']), String(r['النوع'] || ''), essIso_(r['تاريخ التقديم']), essIso_(r['تاريخ الاعتماد']),
         String(r['الحالة'] || ''), essNum_(r['أعمال المستخلص']), essNum_(r['صافى المستخلص']), essNum_(r[paidCol]), essNum_(r['المتبقى']), essNum_(r['تأمين أعمال (تراكمى)'])];
     });
@@ -1159,7 +1159,7 @@ function essUnbilledAll_(ss) {
 }
 function essIpcRegRows_(sh) {
   var h = essHeaders_(sh);
-  return essTable_(sh).filter(function (r) { return String(r['العقد'] || '').trim() && essNum_(r['رقم المستخلص']); }).map(function (r) {
+  return essTable_(sh).filter(function (r) { return r._row <= 107 && /^[CSP]\d+$/.test(String(r['العقد'] || '').trim()) && essNum_(r['رقم المستخلص']); }).map(function (r) {
     return { row: r._row, code: String(r['كود المستخلص'] || '').trim(), contract: String(r['العقد']).trim(), n: essNum_(r['رقم المستخلص']), status: String(r['الحالة'] || '').trim() };
   });
 }

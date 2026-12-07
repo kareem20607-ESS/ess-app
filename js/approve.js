@@ -3,6 +3,7 @@
 (window.ESS_EXT = window.ESS_EXT || []).push(function (R) {
   'use strict';
   var S = R.S, IC = R.IC, esc = R.esc, num = R.num, qn = R.qn, money = R.money;
+  var TK_REASONS = ['مش من اختصاصي', 'محتاج بيانات ناقصة', 'اتعملت قبل كده', 'أخرى'];
   var REASONS = ['الكمية غير مطابقة', 'بند أو عقد خطأ', 'صورة غير واضحة', 'المبلغ غير مطابق', 'مستند مكرر', 'أخرى'];
   var TABS = [['', 'الكل'], ['qs', 'الحصر'], ['sq', 'الباطن'], ['ir', 'الفحص'], ['mt', 'التوريد'], ['cash', 'السندات'], ['dr', 'التقارير'], ['co', 'أوامر التغيير'], ['nc', 'الملاحظات'], ['pr', 'طلبات الدفع'], ['bi', 'بنود جديدة'], ['si', 'بنود باطن']];
   var FLAG = {
@@ -129,6 +130,7 @@
     if (x.type === 'pr') kv = [['العقد', x.contract], ['المقاول', R.party(R.contract(x.contract).party).name], ['المبلغ', money(x.amount)], ['المستخلص', x.ipc || '—'], ['التاريخ', x.date]];
     if (x.type === 'ev') kv = [['العقد', x.contract], ['المقاول', R.party(R.contract(x.contract).party).name], ['الجودة', x.quality + ' / 5'], ['المواعيد', x.time + ' / 5'], ['السلامة', x.safety + ' / 5'], ['التعاون', x.coop + ' / 5']];
     if (x.type === 'rec') kv = [['الحساب', x.account], ['رصيد الكشف', money(x.stmtBalance)], ['رصيد الشيت', money(x.sysBalance)], ['الفرق', money(x.diff)], ['التاريخ', x.date]];
+    if (x.type === 'tk') kv = [['المطلوب من', x.toName || '—'], ['من', x.byName || '—'], ['مطلوبة قبل', x.due ? R.dateLong(R.isoTime(x.due)) : '—'], ['المرجع', x.ref || '—'], ['التاريخ', x.date]];
     if (x.type === 'dr') kv = [['التاريخ', x.date + ' — ' + R.dayName(R.isoTime(x.date))], ['الطقس', x.weather || '—'], ['العمالة', x.labor != null ? x.labor + ' عامل' : '—'], ['المعدات', x.equipment != null ? x.equipment + ' معدة' : '—'], ['مهندس الموقع', x.engineer || x.byName || '—']];
     var html = '<div class="kv2">' + kv.map(function (k) { return '<div><div class="k">' + k[0] + '</div><div class="v">' + esc(k[1]) + '</div></div>'; }).join('') + '</div>';
     if (x.type === 'co' && x.reason) html += '<div class="para"><div class="k">السبب</div><div class="v">' + esc(x.reason) + '</div></div>';
@@ -152,6 +154,7 @@
     if (x.type === 'pr') return 'طلب دفع — ' + R.party(R.contract(x.contract).party).name;
     if (x.type === 'ev') return 'تقييم ' + R.party(R.contract(x.contract).party).name;
     if (x.type === 'rec') return 'مطابقة ' + x.account;
+    if (x.type === 'tk') return x.title || 'مهمة';
     return '';
   }
   /* تعديلات المعتمِد قبل الترحيل */
@@ -188,7 +191,7 @@
       return '<div class="st' + cls + '"><div class="a">' + esc(l[1]) + (l[2] ? ' — ' + esc(l[2]) : '') + '</div><div class="b">' + R.when(l[0]) + '</div></div>';
     }).join('') + '</div>';
     var foot = '';
-    if (decide) foot = '<div class="fbar"><button class="btn" data-act="approve" data-key="' + esc(x.key) + '">' + IC.check + 'اعتماد وترحيل</button><button class="btn dng fit" data-act="reject" data-key="' + esc(x.key) + '">' + IC.x + 'رفض</button></div>';
+    if (decide) foot = '<div class="fbar"><button class="btn" data-act="approve" data-key="' + esc(x.key) + '">' + IC.check + (x.type === 'tk' ? 'خلصت المهمة' : 'اعتماد وترحيل') + '</button><button class="btn dng fit" data-act="reject" data-key="' + esc(x.key) + '">' + IC.x + (x.type === 'tk' ? 'اعتذار' : 'رفض') + '</button></div>';
     else if (mine && x.status === 'مرفوض' && !R.queuedFor(x.key)) foot = '<div class="fbar"><button class="btn" data-act="go" data-to="edit/' + encodeURIComponent(x.key) + '">' + IC.edit + 'عدّل وأعد الإرسال</button></div>';
     var date = x.date ? R.dateLong(R.isoTime(x.date)) : '';
     var v = R.value(x);
@@ -210,7 +213,7 @@
     var summary = '<div class="card" style="display:flex;gap:10px;align-items:center;padding:10px">' + thumb(x) +
       '<span class="rm"><span class="rt">' + esc(R.title(x)) + '</span><span class="rs">' + esc(R.sub(x)) + '</span>' + (v != null ? '<span class="amt">' + money(v) + '</span>' : '') + '</span></div>';
     return R.head({ title: 'رفض ' + (x.no || ''), back: true, noSync: true }) + '<main class="view form-view"><div class="form">' + summary + '<div style="height:14px"></div>' +
-      '<div class="fld" id="w-reason"><div class="fl" id="l-reason">سبب الرفض<span class="rq" aria-hidden="true">*</span></div><div class="seg g2" role="radiogroup" aria-labelledby="l-reason">' + REASONS.map(function (t) {
+      '<div class="fld" id="w-reason"><div class="fl" id="l-reason">سبب الرفض<span class="rq" aria-hidden="true">*</span></div><div class="seg g2" role="radiogroup" aria-labelledby="l-reason">' + (x.type === 'tk' ? TK_REASONS : REASONS).map(function (t) {
         return '<button type="button" role="radio" aria-checked="' + (rej.reason === t) + '" class="' + (rej.reason === t ? 'on' : '') + '" data-act="rej-reason" data-v="' + esc(t) + '">' + esc(t) + '</button>';
       }).join('') + '</div>' + (rej.err === 'reason' ? '<div class="fe">' + IC.alert + 'اختار سبب الرفض</div>' : '') + '</div>' +
       '<div class="fld"><label class="fl" for="rej-note">ملاحظة للمُدخِل' + (rej.reason === 'أخرى' ? '<span class="rq" aria-hidden="true">*</span>' : '') + '</label><div class="fb tall' + (rej.err === 'note' ? ' err' : '') + '"><textarea id="rej-note" rows="3" placeholder="اكتب المطلوب تعديله بالظبط">' + esc(rej.note) + '</textarea></div>' +
@@ -237,13 +240,14 @@
     var text = (edits && edits.approvedQty != null ? 'بكمية معتمدة ' + qn(edits.approvedQty) + ' بدل ' + qn(x.qty) + '. ' : '') +
       (R.LOG_ONLY.indexOf(x.type) >= 0 ? 'هيتعتمد ويتسجّل في «72 سجل التطبيق»' + (x.type === 'pr' ? '، والمحاسب يقدر يصرف عليه.' : '.') :
         x.type === 'pt' ? 'هيتضاف في «12 الأطراف» بالملف الرئيسي برقم جديد.' : 'هيتكتب في «' + sheet + '» في ملف المشروع وياخد رقمه من الشيت، ويتقفل.');
-    R.confirmBox({ title: 'اعتماد ' + (x.no || '') + '؟', text: text, ok: 'اعتماد وترحيل', onOk: function () {
+    if (x.type === 'tk') text = 'هتتقفل وتوصل إشعار لـ' + (x.byName || 'اللي كلّفك') + ' إنها خلصت.';
+    R.confirmBox({ title: (x.type === 'tk' ? 'خلصت ' : 'اعتماد ') + (x.no || '') + '؟', text: text, ok: x.type === 'tk' ? 'أيوه خلصت' : 'اعتماد وترحيل', onOk: function () {
       if (busy) return; busy = true;
       R.toast('بنكتب في ملف المشروع…');
       R.decide(x, 'approve', { edits: edits }).then(function (res) {
         busy = false;
         if (!res || !res.ok) return fail(res);
-        R.toast('اتعتمد ورُحِّل برقم ' + (x.id || '') + '.');
+        R.toast(x.type === 'tk' ? 'اتقفلت المهمة.' : x.id ? 'اتعتمد ورُحِّل برقم ' + x.id + '.' : 'اتعتمد.');
         if (fromList) R.render(true); else R.backTo('inbox');
       });
     } });

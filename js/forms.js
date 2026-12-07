@@ -7,10 +7,10 @@
   var $ = function (s) { return document.querySelector(s); };
   var F = null, asked = null;
   var FORM = { qs: 'حصر أعمال جديد', sq: 'حصر باطن جديد', ir: 'طلب فحص جديد', mt: 'توريد خامات', cash: 'سند نقدية', dr: 'التقرير اليومي',
-    co: 'أمر تغيير', nc: 'ملاحظة أو تأخير', bi: 'بند مقايسة جديد', si: 'بند باطن أو توريد جديد', pt: 'طرف جديد', pr: 'طلب دفع لمقاول', ev: 'تقييم مقاول', rec: 'مطابقة بنكية' };
+    co: 'أمر تغيير', nc: 'ملاحظة أو تأخير', bi: 'بند مقايسة جديد', si: 'بند باطن أو توريد جديد', pt: 'طرف جديد', pr: 'طلب دفع لمقاول', ev: 'تقييم مقاول', rec: 'مطابقة بنكية', tk: 'تكليف بمهمة' };
   var NUMS = ['qty', 'qtyTicket', 'qtyScale', 'amount', 'labor', 'equipment', 'rate', 'delayDays', 'change', 'stmtBalance'];
   var SIGNED = ['change', 'stmtBalance'];
-  var PRESETS = [['client', 'دفعة عميل', 'تحصيل من العميل'], ['sub', 'دفعة مقاول', 'صرف لمقاول باطن'], ['partner', 'سلفة أرباح', 'مسحوبات شريك'], ['exp', 'مصروف', 'مصروف موقع']];
+  var PRESETS = [['client', 'دفعة عميل', 'تحصيل من العميل'], ['sub', 'دفعة مقاول', 'صرف لمقاول باطن'], ['partner', 'سلفة أرباح', 'مسحوبات شريك'], ['exp', 'مصروف', 'مصروف موقع'], ['xfer', 'تحويل بين حسابين', 'تحويل بين الحسابات']];
   var NCK = [['NCR', 'عدم مطابقة'], ['SNG', 'ملاحظة تسليم'], ['RFI', 'طلب معلومات'], ['DLY', 'تأخير']];
 
   /* ---------- حالة النموذج ---------- */
@@ -35,6 +35,7 @@
     if (type === 'pr') { f.contract = ''; f.amount = ''; f.ipc = ''; f.desc = ''; }
     if (type === 'ev') { f.contract = ''; f.quality = ''; f.time = ''; f.safety = ''; f.coop = ''; }
     if (type === 'rec') { f.account = ''; f.stmtBalance = ''; }
+    if (type === 'tk') { f.title = ''; f.to = ''; f.due = ''; f.ref = ''; }
     return f;
   }
   function draftKey(t) { return 'ess_draft_' + S.project + '_' + t; }
@@ -199,7 +200,7 @@
     }
     if (T === 'cash') {
       var ct = R.cashType(F.kind), c = F.contract ? R.contract(F.contract) : null;
-      if (R.role() !== 'site') b += '<div class="fld"><div class="fl">اختصار</div><div class="chips flat">' + PRESETS.map(function (pz) {
+      if (R.role() !== 'site') b += '<div class="fld"><div class="fl">اختصار</div><div class="chips flat">' + PRESETS.filter(function (pz) { return (S.data.cashTypes || []).some(function (t) { return t[0] === pz[2]; }); }).map(function (pz) {
         return '<button type="button" class="' + (F.kind === pz[2] ? 'on' : '') + '" data-act="preset" data-v="' + pz[0] + '">' + pz[1] + '</button>'; }).join('') + '</div></div>';
       b += dateField() + refField('kind', 'نوع الحركة', F.kind, F.kind ? ct.dir + ' — ' + (ct.cat || '') : '', 'اختار نوع الحركة', true) +
         (ct.dir === 'وارد/منصرف' && F.kind ? seg('dir', 'الاتجاه', [['in', 'وارد'], ['out', 'منصرف']], 'g2', true) : '') +
@@ -290,6 +291,14 @@
         photoField('صورة كشف البنك', true) + textField('notes', 'ملاحظات', false, 'السندات اللي ناقصة أو المتسجلة غلط', 2, 'اختياري') +
         '<div class="fh">المطابقة بتتحفظ في سجل التطبيق بتاريخها، ومحتاجة تتعمل لكل حساب مرة في الشهر على الأقل.</div>';
     }
+    if (T === 'tk') {
+      var mate = (R.team() || []).filter(function (u) { return u[0] === F.to; })[0];
+      b += textField('title', 'المطلوب', true, 'مثال: سجّل سند الوارد الناقص على إنستاباى', 2) +
+        refField('to', 'مين هيعملها', mate ? mate[1] : '', mate ? R.ROLES[mate[2]].n : '', 'اختار حد من فريق المشروع', true) +
+        '<div class="fld" id="w-due"><label class="fl" for="f-due">مطلوبة قبل<span class="tag">اختياري</span></label><div class="fb"><input type="date" id="f-due" data-f="due" min="' + R.today() + '" value="' + esc(F.due) + '">' + IC.cal + '</div></div>' +
+        textField('ref', 'المرجع', false, 'التنبيه أو المستند اللي المهمة جاية منه', false, 'اختياري') + textField('notes', 'تفاصيل', false, '', 2, 'اختياري') + dateField() +
+        '<div class="fh">المهمة بتوصله في صندوق الاعتماد والإشعارات' + (R.LIVE ? ' وعلى الإيميل' : '') + '، وبيقفلها هو لما يخلّص.</div>';
+    }
     var foot = '<div class="fbar"><button class="btn" data-act="save">' + IC.check + (F.edit ? 'احفظ وأعد الإرسال' : 'احفظ وأرسل') + '</button><button class="btn out fit" data-act="cancel">' + (F.edit ? 'رجوع' : 'إلغاء') + '</button></div>';
     return R.head({ title: F.edit ? 'تعديل ' + (R.byKey(F.edit).no || '') : FORM[T], back: true, noSync: true, pbar: !F.edit }) +
       '<main class="view form-view"><div class="form">' + b + '</div></main>' + foot;
@@ -350,6 +359,7 @@
         return { v: x.no, code: x.no, name: x.desc, sub: x.contract + ' — المتبقي ' + money(left), end: money(x.amount) }; });
       items.unshift({ v: '', name: 'بدون طلب (يروح للمدير)' });
     }
+    if (k === 'to' && F.type === 'tk') { title = 'مين هيعملها'; items = (R.team() || []).map(function (u) { return { v: u[0], name: u[1], sub: R.ROLES[u[2]] ? R.ROLES[u[2]].n : '' }; }); }
     if (k === 'material') { title = 'نوع الخامة'; items = (L.materials || []).map(function (x) { return { v: x, name: x }; }); }
     if (k === 'unit') { title = 'الوحدة'; items = (L.units || []).map(function (x) { return { v: x, name: x }; }); }
     if (!items.length) return R.toast('القائمة دي فاضية في ملف المشروع. كلّم مدير المنظومة.');
@@ -414,6 +424,7 @@
     if (T === 'pr') { if (!F.contract) e.contract = 'اختار العقد'; pos('amount'); txt('desc', 'اكتب سبب الطلب'); }
     if (T === 'ev') { if (!F.contract) e.contract = 'اختار العقد'; ['quality', 'time', 'safety', 'coop'].forEach(function (k) { if (!F[k]) e[k] = 'اختار من 1 لـ 5'; }); }
     if (T === 'rec') { if (!F.account) e.account = 'اختار الحساب'; anyN('stmtBalance', 'اكتب رصيد الكشف'); }
+    if (T === 'tk') { txt('title', 'اكتب المطلوب'); if (!F.to) e.to = 'اختار مين هيعملها'; }
     if (T === 'dr') {
       if (!String(F.works || '').trim()) e.works = 'اكتب الأعمال المنفذة';
       ['labor', 'equipment'].forEach(function (k) { var v = n(k); if (v != null && !(v >= 0)) e[k] = 'رقم مش مقروء'; });
@@ -451,6 +462,7 @@
     if (T === 'pr') { d.contract = F.contract; d.amount = n('amount'); d.ipc = s('ipc').toUpperCase(); d.desc = s('desc'); }
     if (T === 'ev') { d.contract = F.contract; ['quality', 'time', 'safety', 'coop'].forEach(function (k) { d[k] = Number(F[k]); }); }
     if (T === 'rec') { d.account = F.account; d.stmtBalance = n('stmtBalance'); var sb2 = balOf(F.account); d.sysBalance = sb2 || 0; d.diff = Math.round((d.stmtBalance - d.sysBalance) * 100) / 100; }
+    if (T === 'tk') { d.title = s('title'); d.to = F.to; d.due = F.due || ''; d.ref = s('ref'); var tm = (R.team() || []).filter(function (u) { return u[0] === F.to; })[0]; if (tm) { d.toName = tm[1]; d.toRole = tm[2]; } delete d.photo; }
     if (T === 'dr') { d.weather = F.weather || ''; if (n('labor') != null) d.labor = n('labor'); if (n('equipment') != null) d.equipment = n('equipment');
       ['works', 'materials', 'plan', 'issues', 'safety', 'engineer'].forEach(function (k) { d[k] = s(k); }); }
     var op = { action: F.edit ? 'resubmit' : 'submit', key: F.edit ? R.uid() : F.key, target: F.edit || null, at: Date.now(), doc: d };
@@ -498,6 +510,8 @@
     saveDraft(); R.render(true);
     if (R.fin) R.fin.load();
   };
+  /* فتح نموذج بقيم جاهزة (من الخزنة أو حسابات المقاولين أو التنبيهات) */
+  R.prefill = function (type, vals) { F = fresh(type); for (var k in vals) F[k] = vals[k]; saveDraft(); R.go('new/' + type); };
   R.acts.loc = function () { F.loc = null; asked = F.key; paintLoc(); locate(); };
   R.acts.save = function () { save(); };
   R.acts.cancel = function () {

@@ -45,7 +45,9 @@
     }).join('') : '';
     var types = [['qs', 'حصر'], ['sq', 'باطن'], ['ir', 'فحص'], ['mt', 'توريد'], ['cash', 'سندات'], ['dr', 'تقارير']];
     var actHtml = '<div class="sect">من التطبيق الشهر ده</div><div class="minis six">' + types.map(function (t) { return '<div class="card mini"><b>' + (act[t[0]] || 0) + '</b><span>' + t[1] + '</span></div>'; }).join('') + '</div>';
-    return R.head({ title: 'لوحة المشروع', pbar: true }) + '<main class="view">' + R.strip() + head + k + R.progressCard(p.progress) + balHtml + boqHtml + actHtml +
+    if (R.fin && !R.fin.rep() && prof) R.fin.load();
+    var ops = prof && R.opsDashCards ? R.opsDashCards() : '';
+    return R.head({ title: 'لوحة المشروع', pbar: true }) + '<main class="view">' + R.strip() + head + k + R.progressCard(p.progress) + (ops || balHtml) + boqHtml + actHtml +
       '<p class="hint">الأرقام من «13 المشاريع» في الملف الرئيسي ومن ملف المشروع، وبتتحدّث مع كل مزامنة. المستندات اللي لسه بانتظار الاعتماد مش داخلة فيها.</p></main>' + R.nav('dash');
   }
 

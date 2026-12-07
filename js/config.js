@@ -8,5 +8,5 @@ window.ESS_CONFIG = {
   API_URL: 'https://script.google.com/macros/s/AKfycbx9yJOGZArMcsz1uADhJXEECLiss79qrdPfxJjARygBw6IV6xv5iH_zRxZGWXipz9HdAQ/exec',
   WRITE_URL: 'https://script.google.com/macros/s/AKfycbx9yJOGZArMcsz1uADhJXEECLiss79qrdPfxJjARygBw6IV6xv5iH_zRxZGWXipz9HdAQ/exec',
   PREVIEW: false,
-  BUILD: '2026-12-07.1'
+  BUILD: '2026-12-07.2'
 };

@@ -28,7 +28,7 @@
     };
     if (!R.LIVE) return Promise.resolve(done(demoReports()));
     if (navigator.onLine === false || !R.tokenFresh()) return Promise.resolve(have || null);
-    return (loading[p] = R.post(R.CFG.API_URL, { action: 'reports', idToken: S.token, project: p }, 60000).then(done, function () { loading[p] = null; return null; }));
+    return (loading[p] = R.post(R.CFG.API_URL, { action: 'reports', idToken: S.token, project: p, fresh: force === 'fresh' }, 90000).then(done, function () { loading[p] = null; return null; }));
   }
   function waitBox(t) {
     var r0 = rep();
@@ -404,7 +404,8 @@
 
   /* ---------- الربط ---------- */
   R.fin = { load: load, rep: rep, cashContext: cashContext, contractCard: contractCard, contractInfo: contractInfo, itemHints: itemHints, partyHints: partyHints, partyDup: partyDup,
-    contracts: contracts, ledger: ledger, partners: partners, fin: fin, quality: quality, ipcDue: ipcDue, waitBox: waitBox, settings: st };
+    contracts: contracts, ledger: ledger, partners: partners, fin: fin, quality: quality, ipcDue: ipcDue, waitBox: waitBox, settings: st,
+    openStatement: function (p) { ST.party = p; R.go('statement'); } };
   R.byNo = byNo; R.guard = guard;
   R.views.statement = viewStatement;
   R.views.partners = viewPartners;

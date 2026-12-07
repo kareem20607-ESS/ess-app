@@ -24,7 +24,7 @@
  */
 
 var ESS = {
-  VERSION: '2026-12-07.1',
+  VERSION: '2026-12-07.2',
   CLIENT_ID: '1056725226044-sa1oso1svf0ro3vuamvr1mijg1sf00hm.apps.googleusercontent.com',
   MASTER_ID: '1b2xAjC7MnefS9X9kCdqQLWkFQoWLKhr1Dml72aOh2Yo',      // ESS-ADM-001 — المنظومة الرئيسية v3
   APP_URL: 'https://kareem20607-ess.github.io/ess-app/',
@@ -33,25 +33,25 @@ var ESS = {
     data: '10 بيانات المشروع', contracts: '11 العقود', boq: '12 المقايسة', subItems: '13 بنود الباطن', lists: '15 القوائم',
     qs: '20 حصر الأعمال', sq: '21 حصر الباطن', ir: '22 طلبات الفحص', cash: '24 دفتر النقدية', mt: '25 التوريدات', dr: '61 التقارير اليومية',
     treasury: '42 الخزنة والعهد', co: '23 أوامر التغيير', nc: '62 المراسلات والمتابعة', ipcC: '30 سجل المستخلصات', ipcS: '33 سجل مستخلصات الباطن',
-    sched: '14 الجدول الزمنى', mats: '45 مطابقة الخامات', partners: '48 الشركاء'
+    sched: '14 الجدول الزمنى', mats: '45 مطابقة الخامات', partners: '48 الشركاء', subs: '41 حسابات المقاولين', alerts: '44 التنبيهات'
   },
   HEAD: 7, FIRST: 8,                          // صف الرؤوس وأول صف بيانات في أوراق ملفات v3
   LOG_FIRST: 4,                               // أوراق التطبيق في الرئيسي: 1 عنوان، 2 شرح، 3 رؤوس
   /* القوائم في «15 القوائم» بنفس النطاقات اللي التحقق في الأوراق بيقرا منها */
   L: { accounts: 'AZ8:AZ60', cashTypes: 'H42:N61', materials: 'P8:P37', units: 'K8:K37', onAccount: 'Q8:Q37', irResults: 'N8:N37', parties: 'BD8:BD207', weather: null, sections: 'C42:C61', partners: 'AV8:AX20' },
-  TYPES: ['qs', 'sq', 'ir', 'mt', 'cash', 'dr', 'co', 'nc', 'bi', 'si', 'pt', 'pr', 'ev', 'rec'],
+  TYPES: ['qs', 'sq', 'ir', 'mt', 'cash', 'dr', 'co', 'nc', 'bi', 'si', 'pt', 'pr', 'ev', 'rec', 'tk'],
   TYPE_NAME: { qs: 'حصر أعمال', sq: 'حصر باطن', ir: 'طلب فحص', mt: 'توريد خامات', cash: 'سند نقدية', dr: 'تقرير يومي',
-    co: 'أمر تغيير', nc: 'ملاحظة موقع', bi: 'بند مقايسة جديد', si: 'بند باطن جديد', pt: 'طرف جديد', pr: 'طلب دفع لمقاول', ev: 'تقييم مقاول', rec: 'مطابقة بنكية' },
-  LOG_ONLY: ['pr', 'ev', 'rec'],              /* مستندات بتتحفظ في «72 سجل التطبيق» بس، من غير ورقة في ملف المشروع */
+    co: 'أمر تغيير', nc: 'ملاحظة موقع', bi: 'بند مقايسة جديد', si: 'بند باطن جديد', pt: 'طرف جديد', pr: 'طلب دفع لمقاول', ev: 'تقييم مقاول', rec: 'مطابقة بنكية', tk: 'مهمة' },
+  LOG_ONLY: ['pr', 'ev', 'rec', 'tk'],              /* مستندات بتتحفظ في «72 سجل التطبيق» بس، من غير ورقة في ملف المشروع */
   AUTO: ['ev', 'rec'],                        /* بتتعتمد مع التسجيل */
   NC_KIND: { NCR: 'NCR — عدم مطابقة', SNG: 'SNG — ملاحظة تسليم', RFI: 'RFI — طلب معلومات', DLY: 'LTR — مراسلة' },
   PARTY_TYPES: ['عميل', 'مقاول باطن', 'مورد', 'موظف', 'شريك', 'أخرى'],
   ROLE: { 'مهندس الموقع': 'site', 'مدير المشروع': 'pm', 'المحاسب': 'acc', 'المدير': 'owner', 'مدير المنظومة': 'admin', 'العميل': 'client' },
   ROLE_NAME: { site: 'مهندس الموقع', pm: 'مدير المشروع', acc: 'المحاسب', owner: 'المدير', admin: 'مدير المنظومة', client: 'العميل' },
   /* مين يسجّل إيه */
-  CAN_SUBMIT: { site: ['qs', 'sq', 'ir', 'mt', 'dr', 'cash', 'nc', 'ev'], pm: ['qs', 'sq', 'ir', 'mt', 'dr', 'cash', 'co', 'nc', 'bi', 'si', 'pr', 'ev', 'pt'],
-    acc: ['cash', 'mt', 'pr', 'rec', 'pt'], owner: ['cash', 'co', 'pr', 'rec', 'pt', 'ev'],
-    admin: ['qs', 'sq', 'ir', 'mt', 'cash', 'dr', 'co', 'nc', 'bi', 'si', 'pt', 'pr', 'ev', 'rec'], client: [] },
+  CAN_SUBMIT: { site: ['qs', 'sq', 'ir', 'mt', 'dr', 'cash', 'nc', 'ev'], pm: ['qs', 'sq', 'ir', 'mt', 'dr', 'cash', 'co', 'nc', 'bi', 'si', 'pr', 'ev', 'pt', 'tk'],
+    acc: ['cash', 'mt', 'pr', 'rec', 'pt', 'tk'], owner: ['cash', 'co', 'pr', 'rec', 'pt', 'ev', 'tk'],
+    admin: ['qs', 'sq', 'ir', 'mt', 'cash', 'dr', 'co', 'nc', 'bi', 'si', 'pt', 'pr', 'ev', 'rec', 'tk'], client: [] },
   WEATHER: ['صافى', 'غائم', 'مغبر', 'حار', 'ممطر', 'رياح شديدة'],
   SET: { limit: 'حد اعتماد المحاسب للسندات', late: 'أيام تأخير الاعتماد', folder: 'فولدر صور التطبيق', appUrl: 'رابط التطبيق',
     cap: 'حد السلف من الربح المحقق %', ret: 'تأمين الأعمال الافتراضى للباطن %', overhead: 'تحميل المصروفات الإدارية %', digest: 'إيميلات الملخص الأسبوعى' },
@@ -88,7 +88,9 @@ function essRoute_(b) {
   if (act === 'approve') return essDecide_(me, b, 'approve');
   if (act === 'reject') return essDecide_(me, b, 'reject');
   if (act === 'photo') return essPhoto_(me, String(b.id || ''));
-  if (act === 'reports') return essReports_(me, String(b.project || ''));
+  if (act === 'reports') return essReports_(me, String(b.project || ''), !!b.fresh);
+  if (act === 'users') return essUsers_(me);
+  if (act === 'userSave') return essUserSave_(me, b.user || {});
   throw essErr_('invalid', 'طلب غير معروف.');
 }
 
@@ -408,8 +410,17 @@ function essBootstrap_(me, wanted) {
     project: cur.code, currency: pd.currency,
     parties: parties,
     contracts: pd.contracts, boq: pd.boq, subItems: pd.subItems, lists: pd.lists, cashTypes: pd.cashTypes, balances: pd.balances,
+    team: me.role === 'client' ? [] : essTeam_(cur.code),
     docs: docs
   };
+}
+/* فريق المشروع (للتكليف بالمهام): كل مستخدم نشط عنده المشروع ده، من غير العملاء */
+function essTeam_(code) {
+  var C = ESS.UC;
+  return essRows_(essMasterSheet_(ESS.M.users), ESS.LOG_FIRST, C.n).map(function (r) { return r.v; }).filter(function (v) {
+    var role = ESS.ROLE[String(v[C.role - 1]).trim()], pr = String(v[C.projects - 1] || '').trim();
+    return String(v[0]).trim() && role && role !== 'client' && !/^لا/.test(String(v[C.active - 1]).trim()) && (!pr || pr === 'الكل' || pr.split(/[،,\s]+/).indexOf(code) >= 0);
+  }).map(function (v) { return [String(v[0]).toLowerCase().trim(), String(v[C.name - 1] || '').trim() || String(v[0]).split('@')[0], ESS.ROLE[String(v[C.role - 1]).trim()]]; });
 }
 
 /* ======================= التسجيل ======================= */
@@ -429,6 +440,7 @@ var ESS_FIELDS = {
   pr: ['date', 'contract', 'amount', 'ipc', 'desc', 'notes'],
   ev: ['date', 'contract', 'quality', 'time', 'safety', 'coop', 'notes'],
   rec: ['date', 'account', 'stmtBalance', 'notes', 'photo'],
+  tk: ['date', 'title', 'to', 'due', 'ref', 'notes'],
   cashExtra: ['pr']
 };
 function essSubmit_(me, op, isResub) {
@@ -478,6 +490,7 @@ function essSubmit_(me, op, isResub) {
       v[C.summary - 1] = summary; v[C.amount - 1] = amount; v[C.email - 1] = me.email; v[C.name - 1] = me.name; v[C.role - 1] = me.role; v[C.at - 1] = now;
       v[C.photo - 1] = photoId; v[C.data - 1] = JSON.stringify(d); v[C.events - 1] = JSON.stringify([[now.getTime(), 'سُجّل', me.name, key]]);
       sh.getRange(row, 1, 1, C.n).setValues([v]);
+      if (type === 'tk') essTaskMail_(p, d, me, no);
     }
     var res = { ok: true, no: String(sh.getRange(row, C.no).getValue()), status: 'مسجَّل' };
     if (auto) {
@@ -603,6 +616,13 @@ function essValidate_(me, type, raw, pd) {
     var sys = pd.balances.filter(function (b) { return b[0] === d.account; })[0];
     d.sysBalance = sys ? sys[1] : 0; d.diff = Math.round((d.stmtBalance - d.sysBalance) * 100) / 100;
   }
+  if (type === 'tk') {
+    if (!d.title) bad('اكتب المطلوب.');
+    var mate = essTeam_(String(raw.project || '')).filter(function (u) { return u[0] === String(d.to || '').toLowerCase(); })[0];
+    if (!mate) bad('اختار حد من فريق المشروع.');
+    d.to = mate[0]; d.toName = mate[1]; d.toRole = mate[2];
+    if (d.due && !/^\d{4}-\d{2}-\d{2}$/.test(String(d.due))) bad('ميعاد التسليم غلط.');
+  }
   if (type === 'dr') {
     if (d.weather && ESS.WEATHER.indexOf(d.weather) < 0) bad('الطقس من القائمة.');
     pos('labor', 'عدد العمالة', false); pos('equipment', 'عدد المعدات', false);
@@ -628,6 +648,7 @@ function essSummary_(type, d, pd) {
   if (type === 'pr') return d.contract + ' — ' + d.desc;
   if (type === 'ev') return d.contract + ' — ' + ((d.quality + d.time + d.safety + d.coop) / 4).toFixed(1) + ' من 5';
   if (type === 'rec') return d.account + ' — فرق ' + d.diff;
+  if (type === 'tk') return 'مهمة لـ ' + d.toName + ' — ' + d.title;
   return '';
 }
 function essAmount_(type, d, pd) {
@@ -682,6 +703,7 @@ function essSheetValues_(type, d, photoUrl, approver, by) {
 }
 /* بيكتب المستند في أول صف فاضي في ورقته، في الأعمدة اللي من غير معادلة بس، وبيرجّع الرقم اللي الشيت ولّده */
 function essPost_(p, type, d, photoId, approver, by) {
+  if (ESS.LOG_ONLY.indexOf(type) < 0) essRepStale_(p.code);
   if (ESS.LOG_ONLY.indexOf(type) >= 0) return { id: '', row: '', sheet: ESS.M.log };
   if (type === 'bi' || type === 'si') d.code = essNextItemCode_(p, d.contract);
   if (type === 'pt') d.code = essNextParty_();
@@ -727,6 +749,7 @@ function essPost_(p, type, d, photoId, approver, by) {
 /* مين يقرر في المستند: محدش يعتمد حاجة سجّلها بنفسه */
 function essApprovers_(d, st) {
   var up = function () { return d.byRole === 'owner' ? ['admin'] : d.byRole === 'admin' ? ['owner'] : ['owner', 'admin']; };
+  if (d.type === 'tk') return [];
   if (['co', 'bi', 'si', 'pr', 'pt'].indexOf(d.type) >= 0) return up();
   if (d.type === 'cash' && d.flags && d.flags.length) return up();     /* سلفة فوق الحد، أو صرف فوق المعتمد، أو من غير طلب دفع: للمدير */
   var site = ['qs', 'sq', 'ir', 'mt', 'dr', 'nc'].indexOf(d.type) >= 0;
@@ -743,6 +766,7 @@ function essApprovers_(d, st) {
   return ['admin'];
 }
 function essCanDecide_(me, d, st) {
+  if (d.type === 'tk') return d.status === 'مسجَّل' && String(d.to || '') === me.email;     /* المهمة بيقفلها اللي اتكلّف بيها بس */
   return d.status === 'مسجَّل' && d.by !== me.email && essApprovers_(d, st).indexOf(me.role) >= 0;
 }
 function essDecide_(me, b, kind) {
@@ -918,8 +942,56 @@ function essGuardCash_(p, d) {
 
 /* ======================= تقارير المشروع (كشف الحساب، الشركاء، الهوامش، القيمة المكتسبة، الخامات، الملاحظات) ======================= */
 
-function essReports_(me, code) {
-  var p = essProjectById_(me, code), f = essFin_(p), ss = essFile_(p.id), st = essSettings_();
+function essReports_(me, code, fresh) {
+  var p = essProjectById_(me, code), full = essRepCached_(p, fresh);
+  var out = JSON.parse(JSON.stringify(full)); out.cached = !!full.cachedAt;
+  var f = { executed: full.fin.executed, collected: full.fin.collected };
+  if (me.role === 'client') {
+    var mine = full.contracts.filter(function (c) { return c[2] === me.party; }).map(function (c) { return c[0]; });
+    out.contracts = full.contracts.filter(function (c) { return mine.indexOf(c[0]) >= 0; }).map(function (c) { return c.slice(0, 12).concat([0, 0, c[14], 0, c[16], c[17]]); });
+    out.ledger = full.ledger.filter(function (x) { return x[4] === me.party && ESS_REV.indexOf(x[3]) >= 0 || (x[3] === 'مصروف مسترد من العميل' && mine.indexOf(x[5]) >= 0); });
+    out.items = full.items.filter(function (i) { return mine.indexOf(i[1]) >= 0; }).map(function (i) { return i.slice(0, 9).concat([0, 0, 0]); });
+    out.ipcs = full.ipcs.filter(function (x) { return mine.indexOf(x[1]) >= 0; });
+    out.sched = []; out.issues = full.issues.filter(function (x) { return mine.indexOf(x[8]) >= 0 && /^(SNG|RFI)/.test(x[1]); }); out.mats = {}; out.partners = [];
+    out.treasury = null; out.subs = null; out.alerts = null; out.fin = f;
+    return out;
+  }
+  if (['owner', 'admin', 'acc', 'pm'].indexOf(me.role) < 0) { out.partners = []; out.fin = f; out.treasury = null; out.subs = null; out.alerts = null; }
+  if (me.role === 'pm') out.partners = [];
+  return out;
+}
+
+/* التقارير الكاملة بتتحسب مرة وتتحفظ في ملف على Drive، فالفتح بعدها بياخد ثانية مش 20.
+   بتتمسح مع أي ترحيل للمشروع (اعتماد)، وبتتجدد لوحدها لو عدّى عليها ساعتين، وكل يوم 5 الصبح (essWarmReports). */
+var ESS_REP_TTL = 2 * 3600e3;
+function essRepCached_(p, fresh) {
+  var pr = PropertiesService.getScriptProperties(), meta = null;
+  try { meta = JSON.parse(pr.getProperty('REP_' + p.code) || 'null'); } catch (e) { meta = null; }
+  if (!fresh && meta && meta.id && meta.at && Date.now() - meta.at < ESS_REP_TTL) {
+    try { var o = JSON.parse(DriveApp.getFileById(meta.id).getBlob().getDataAsString()); o.cachedAt = meta.at; return o; } catch (e) { }
+  }
+  var full = essReportsFull_(p);
+  try {
+    var txt = JSON.stringify(full), file = null;
+    if (meta && meta.id) { try { file = DriveApp.getFileById(meta.id); file.setContent(txt); } catch (e) { file = null; } }
+    if (!file) file = essFolder_().createFile('ess-rep-' + p.code + '.json', txt, 'application/json');
+    pr.setProperty('REP_' + p.code, JSON.stringify({ id: file.getId(), at: Date.now() }));
+  } catch (e) { console.warn('rep cache: ' + e); }
+  return full;
+}
+function essRepStale_(code) {
+  try {
+    var pr = PropertiesService.getScriptProperties(), meta = JSON.parse(pr.getProperty('REP_' + code) || 'null');
+    if (meta) { meta.at = 0; pr.setProperty('REP_' + code, JSON.stringify(meta)); }
+  } catch (e) { }
+  delete ESS_FIN[code];
+}
+function essWarmReports() {
+  essProjects_().filter(function (p) { return p.status === 'جارى'; }).forEach(function (p) { try { essRepCached_(p, true); } catch (e) { console.warn(p.code + ': ' + e); } });
+}
+
+function essReportsFull_(p) {
+  var f = essFin_(p), ss = essFile_(p.id);
   var ipc = function (name, paidCol) {
     var sh = ss.getSheetByName(name); if (!sh) return [];
     return essTable_(sh).filter(function (r) { return String(r['كود المستخلص'] || '').trim() && String(r['العقد'] || '').trim(); }).map(function (r) {
@@ -942,20 +1014,96 @@ function essReports_(me, code) {
   Object.keys(K).forEach(function (k) { if (/^K_(STEEL|CONC|NO_SCALE)/.test(k)) mats[k] = essNum_(K[k]); });
   var led = f.ledger.map(function (x) { return [x.no, x.date, x.acc, x.kind, x.party, x.contract, x.ipc, x.desc, x.inn, x.out, x.to]; });
   var cts = f.contracts.map(function (c) { var b = f.by[c.code] || {}; return [c.code, c.kind, c.party, c.desc, c.value, c.executed, c.ipcApproved, c.ret, c.vat, c.wht, c.adv, c.status, b.works || 0, b.paid || 0, b.collected || 0, b.pending || 0, c.start, c.payDays]; });
-  var out = { ok: true, at: Date.now(), project: p.code, ledger: led, contracts: cts, items: f.items, ipcs: ipc(ESS.P.ipcC, 'المحصّل').concat(ipc(ESS.P.ipcS, 'المدفوع للمقاول')),
-    sched: sched, issues: issues, mats: mats, partners: f.partners.map(function (x) { return [x.code, x.name, x.pct, x.est, x.withdrawn, x.allowed]; }), fin: f.fin };
-  if (me.role === 'client') {
-    var mine = f.contracts.filter(function (c) { return c.party === me.party; }).map(function (c) { return c.code; });
-    out.contracts = cts.filter(function (c) { return mine.indexOf(c[0]) >= 0; }).map(function (c) { return c.slice(0, 12).concat([0, 0, c[14], 0, c[16], c[17]]); });
-    out.ledger = led.filter(function (x) { return x[4] === me.party && ESS_REV.indexOf(x[3]) >= 0 || (x[3] === 'مصروف مسترد من العميل' && mine.indexOf(x[5]) >= 0); });
-    out.items = f.items.filter(function (i) { return mine.indexOf(i[1]) >= 0; }).map(function (i) { return i.slice(0, 9).concat([0, 0, 0]); });
-    out.ipcs = out.ipcs.filter(function (x) { return mine.indexOf(x[1]) >= 0; });
-    out.sched = []; out.issues = issues.filter(function (x) { return mine.indexOf(x[8]) >= 0 && /^(SNG|RFI)/.test(x[1]); }); out.mats = {}; out.partners = [];
-    out.fin = { executed: f.fin.executed, collected: f.fin.collected };
+  return { ok: true, at: Date.now(), project: p.code, ledger: led, contracts: cts, items: f.items, ipcs: ipc(ESS.P.ipcC, 'المحصّل').concat(ipc(ESS.P.ipcS, 'المدفوع للمقاول')),
+    sched: sched, issues: issues, mats: mats, partners: f.partners.map(function (x) { return [x.code, x.name, x.pct, x.est, x.withdrawn, x.allowed]; }), fin: f.fin,
+    treasury: essTreasuryFull_(ss), subs: essSubsFull_(ss), alerts: essAlertsFull_(ss) };
+}
+var ESS_K = function (K, names) { var o = {}; names.forEach(function (n) { var v = K[n]; if (v === undefined || v === '' || v === '–') return; o[n] = typeof v === 'number' ? v : v instanceof Date ? essIso_(v) : String(v).trim(); }); return o; };
+/* «42 الخزنة والعهد»: كل حساب وعهدة، والسلف الشخصية، والتدفق الشهري، ومؤشرات النقدية */
+function essTreasuryFull_(ss) {
+  var sh = ss.getSheetByName(ESS.P.treasury); if (!sh) return null;
+  var S = function (v) { return v instanceof Date ? essIso_(v) : String(v == null ? '' : v).trim(); };
+  var acc = essBlock_(sh, ['الحساب / العهدة', 'الرصيد']).map(function (r) {
+    return [S(r['الحساب / العهدة']), S(r['النوع']), S(r['المسؤول']), essNum_(r['الوارد']), essNum_(r['المنصرف']), essNum_(r['تحويلات داخلة']), essNum_(r['تحويلات خارجة']),
+      essNum_(r['الرصيد']), essNum_(r['عدد الحركات']), S(r['آخر حركة']).replace(/\//g, '-'), S(r['الحكم'])];
+  });
+  var adv = essBlock_(sh, ['الشخص / الطرف', 'القائم']).filter(function (r) { return !/^مفيش/.test(S(r['الشخص / الطرف'])); }).map(function (r) {
+    return [S(r['الشخص / الطرف']), essNum_(r['السلف']), essNum_(r['المردود']), essNum_(r['القائم']), S(r['أول سلفة']).replace(/\//g, '-'), essNum_(r['أيام من أول سلفة']), S(r['الحكم'])];
+  });
+  var months = essBlock_(sh, ['الشهر', 'الوارد', 'المنصرف']).map(function (r) {
+    return [S(r['الشهر']).replace(/\//g, '-'), essNum_(r['الوارد']), essNum_(r['المنصرف']), essNum_(r['الرصيد آخر الشهر'])];
+  });
+  var K = essKmap_(sh);
+  return { acc: acc, adv: adv, months: months, k: ESS_K(K, ['K_CASH', 'K_CASH_IN', 'K_CASH_OUT', 'K_BURN', 'K_COVER', 'K_NEG_ACC', 'K_CUSTODY_OVER', 'K_PERS_ADV', 'K_DRAWINGS', 'K_FUND_NET']) };
+}
+/* «41 حسابات المقاولين»: موقف كل عقد باطن أو أمر توريد */
+function essSubsFull_(ss) {
+  var sh = ss.getSheetByName(ESS.P.subs); if (!sh) return null;
+  var rows = essBlock_(sh, ['العقد — المقاول / المورد', 'الأعمال المعتمدة']).map(function (r) {
+    var t = String(r['العقد — المقاول / المورد'] || '').trim(), m = /^([CSP]\d+)\s*—\s*(PTY-\d+)?\s*│?\s*(.*)$/.exec(t);
+    return [m ? m[1] : t, m && m[2] ? m[2] : '', m ? m[3].trim() : t, essNum_(r['قيمة العقد']), essNum_(r['الأعمال المعتمدة']), essNum_(r['مطالبات معلّقة']), essNum_(r['فى مستخلصات معتمدة']),
+      essNum_(r['المدفوع']), essNum_(r['السلف']), essNum_(r['المحتجز']), essNum_(r['المتبقى على المعتمد']), essNum_(r['الالتزام القائم']), essNum_(r['نسبة الصرف']), String(r['الحكم'] || '').trim()];
+  });
+  return { rows: rows, k: ESS_K(essKmap_(sh), ['K_SUB_N', 'K_SUB_OVERPAY', 'K_SUB_LATE_N', 'K_CONC_SHARE', 'K_CONC_PARTY', 'K_CASH_AFTER_SUB', 'K_SUB_PREPAY_N']) };
+}
+/* «44 التنبيهات»: كل تنبيه بحدّه وحالته والإجراء، وsev = 3 إنذار، 2 مراقبة، 1 معلومة، 0 سليم */
+function essAlertsFull_(ss) {
+  var sh = ss.getSheetByName(ESS.P.alerts); if (!sh) return null;
+  var S = function (v) { return v instanceof Date ? essIso_(v) : String(v == null ? '' : v).trim(); };
+  var rows = essBlock_(sh, ['المجال', 'التنبيه', 'sev']).map(function (r) {
+    return [essNum_(r['#']), S(r['المجال']), S(r['التنبيه']), S(r['value_text']) || S(r['القيمة']), S(r['الحد']), S(r['الحالة']), S(r['الإجراء المطلوب']), S(r['الصفحة']), essNum_(r['sev'])];
+  });
+  return { rows: rows, k: ESS_K(essKmap_(sh), ['K_HEALTH', 'K_RED', 'K_AMBER', 'K_INFO_N', 'K_AX_PROFIT', 'K_AX_LIQ', 'K_AX_COLL', 'K_AX_SUB', 'K_AX_MAT', 'K_AX_SCHED', 'K_AX_GOV']) };
+}
+
+/* ======================= المستخدمون (مدير المنظومة) ======================= */
+
+function essUsers_(me) {
+  if (me.role !== 'admin' && me.role !== 'owner') throw essErr_('forbidden', 'جدول المستخدمين لمدير المنظومة والمدير بس.');
+  var C = ESS.UC;
+  var users = essRows_(essMasterSheet_(ESS.M.users), ESS.LOG_FIRST, C.n).filter(function (r) { return String(r.v[0]).trim(); }).map(function (r) {
+    var v = r.v; return { row: r.row, email: String(v[0]).toLowerCase().trim(), name: String(v[C.name - 1] || ''), role: ESS.ROLE[String(v[C.role - 1]).trim()] || '',
+      projects: String(v[C.projects - 1] || ''), active: !/^لا/.test(String(v[C.active - 1]).trim()), notes: String(v[C.notes - 1] || '') };
+  });
+  return { ok: true, users: users, projects: essProjects_().map(function (p) { return [p.code, p.name]; }), canEdit: me.role === 'admin' };
+}
+function essUserSave_(me, u) {
+  if (me.role !== 'admin') throw essErr_('forbidden', 'الإضافة والتعديل لمدير المنظومة بس.');
+  var email = String(u.email || '').toLowerCase().trim(), role = String(u.role || ''), name = String(u.name || '').trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw essErr_('invalid', 'الإيميل غلط.');
+  if (!ESS.ROLE_NAME[role]) throw essErr_('invalid', 'اختار الدور.');
+  if (!name) throw essErr_('invalid', 'اكتب الاسم.');
+  var codes = essProjects_().map(function (p) { return p.code; });
+  var pr = String(u.projects || '').trim() || 'الكل';
+  if (pr !== 'الكل') pr.split(/[،,\s]+/).filter(String).forEach(function (c) { if (codes.indexOf(c) < 0) throw essErr_('invalid', 'المشروع ' + c + ' مش في «13 المشاريع».'); });
+  var notes = String(u.notes || '').trim();
+  if (role === 'client') {
+    if (pr === 'الكل') throw essErr_('invalid', 'العميل لازم يتحدد له مشروعه.');
+    var pm = /PTY-\d+/.exec(String(u.party || '') + ' ' + notes);
+    if (!pm) throw essErr_('invalid', 'اختار طرف العميل من «12 الأطراف».');
+    if (notes.indexOf(pm[0]) < 0) notes = (pm[0] + ' ' + notes).trim();
   }
-  if (['owner', 'admin', 'acc', 'pm'].indexOf(me.role) < 0 && me.role !== 'client') { out.partners = []; out.fin = { executed: f.fin.executed }; }
-  if (me.role === 'pm') out.partners = [];
-  return out;
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    var sh = essMasterSheet_(ESS.M.users), C = ESS.UC, rows = essRows_(sh, ESS.LOG_FIRST, C.n);
+    var hit = rows.filter(function (r) { return String(r.v[0]).toLowerCase().trim() === email; })[0];
+    var active = u.active === false ? 'لا' : 'نعم';
+    if (email === me.email && (role !== 'admin' || active === 'لا')) throw essErr_('invalid', 'ما ينفعش تشيل صلاحية مدير المنظومة من نفسك.');
+    var row = hit ? hit.row : Math.max(sh.getLastRow() + 1, ESS.LOG_FIRST);
+    sh.getRange(row, 1, 1, C.n).setValues([[email, name, ESS.ROLE_NAME[role], pr, active, notes || (hit ? '' : 'مضاف من التطبيق — ' + me.name)]]);
+    return { ok: true, row: row, added: !hit };
+  } finally { lock.releaseLock(); }
+}
+
+/* إيميل لصاحب المهمة (لو الصلاحية متاحة) */
+function essTaskMail_(p, d, me, no) {
+  try {
+    var st = essSettings_();
+    MailApp.sendEmail({ to: d.to, subject: 'مهمة جديدة من ' + me.name + ' — ' + p.code, name: 'تطبيق ESS',
+      htmlBody: '<div dir="rtl" style="font-family:Tahoma,Arial;font-size:14px"><p>' + me.name + ' كلّفك بمهمة على <b>' + p.code + ' ' + (p.name || '') + '</b>:</p>' +
+        '<p style="font-size:16px"><b>' + d.title + '</b></p>' + (d.notes ? '<p>' + d.notes + '</p>' : '') + (d.due ? '<p>المطلوب قبل: ' + d.due + '</p>' : '') +
+        '<p>افتح التطبيق وقفّلها من «صندوق الاعتماد» لما تخلص: ' + st.appUrl + '</p><p style="color:#888">رقمها ' + no + '</p></div>' });
+  } catch (e) { console.warn('task mail: ' + e); }
 }
 
 /* ======================= الملخص الأسبوعي للمدير ======================= */
@@ -1067,5 +1215,7 @@ function setupEssApp() {
   if (Lg.fresh) try { Lg.sh.protect().setDescription('سجل التطبيق — السكريبت بس بيكتب هنا').setWarningOnly(true); } catch (e) { }
   var hasT = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'essWeeklyDigest'; });
   if (!hasT) ScriptApp.newTrigger('essWeeklyDigest').timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(8).inTimezone(essTz_()).create();
-  return 'تمام: أوراق التطبيق جاهزة في الملف الرئيسي، والملخص الأسبوعى كل أحد 8 الصبح، وفولدر الصور ' + folderId + '. املأ «' + ESS.M.users + '» وبعدين انشر السكريبت كتطبيق ويب.';
+  var hasW = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'essWarmReports'; });
+  if (!hasW) ScriptApp.newTrigger('essWarmReports').timeBased().everyDays(1).atHour(5).inTimezone(essTz_()).create();
+  return 'تمام: أوراق التطبيق جاهزة في الملف الرئيسي، والملخص الأسبوعى كل أحد 8 الصبح، وتجهيز التقارير كل يوم 5 الصبح، وفولدر الصور ' + folderId + '. املأ «' + ESS.M.users + '» وبعدين انشر السكريبت كتطبيق ويب.';
 }

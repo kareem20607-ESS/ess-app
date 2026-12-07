@@ -986,7 +986,7 @@ var ESS_REP_TTL = 2 * 3600e3;
 function essRepCached_(p, fresh) {
   var pr = PropertiesService.getScriptProperties(), meta = null;
   try { meta = JSON.parse(pr.getProperty('REP_' + p.code) || 'null'); } catch (e) { meta = null; }
-  if (!fresh && meta && meta.id && meta.at && Date.now() - meta.at < ESS_REP_TTL) {
+  if (!fresh && meta && meta.id && meta.at && meta.v === ESS.VERSION && Date.now() - meta.at < ESS_REP_TTL) {
     try { var o = JSON.parse(DriveApp.getFileById(meta.id).getBlob().getDataAsString()); o.cachedAt = meta.at; return o; } catch (e) { var readErr = String(e); }
   }
   var full = essReportsFull_(p);
@@ -995,7 +995,7 @@ function essRepCached_(p, fresh) {
     var txt = JSON.stringify(full), file = null;
     if (meta && meta.id) { try { file = DriveApp.getFileById(meta.id); file.setContent(txt); } catch (e) { file = null; } }
     if (!file) file = essFolder_().createFile('ess-rep-' + p.code + '.json', txt, 'application/json');
-    pr.setProperty('REP_' + p.code, JSON.stringify({ id: file.getId(), at: Date.now() }));
+    pr.setProperty('REP_' + p.code, JSON.stringify({ id: file.getId(), at: Date.now(), v: ESS.VERSION }));
   } catch (e) { console.warn('rep cache: ' + e); full.cacheErr = (full.cacheErr ? full.cacheErr + ' | ' : '') + 'write: ' + e; }
   return full;
 }

@@ -74,27 +74,27 @@
         ['new/co', 'أمر تغيير', 'edit'], ['new/nc', 'ملاحظة أو تأخير', 'alert'], ['new/pr', 'طلب دفع لمقاول', 'send'], ['new/bi', 'بند مقايسة جديد', 'plus'], ['new/si', 'بند باطن جديد', 'plus'], ['new/ev', 'تقييم مقاول', 'users'],
         ['statement', 'كشف حساب طرف', 'receipt'], ['ipcs', 'المستخلصات', 'stmt'], ['margins', 'ربح البنود', 'bars'], ['evm', 'القيمة المكتسبة', 'gauge'], ['materials', 'مطابقة الخامات', 'scale'],
         ['issues', 'الملاحظات والتأخيرات', 'clipcheck'], ['productivity', 'الإنتاجية', 'tools'], ['subs', 'تقييم المقاولين', 'users'], ['quality', 'فحص البيانات', 'filter'],
-        ['subaccts', 'حسابات المقاولين', 'hat'], ['treasury', 'الخزنة والعهد', 'wallet'], ['alerts', 'التنبيهات', 'bell'], ['new/tk', 'تكليف بمهمة', 'check'],
+        ['subaccts', 'حسابات المقاولين', 'hat'], ['treasury', 'الخزنة والعهد', 'wallet'], ['alerts', 'التنبيهات', 'bell'], ['new/tk', 'تكليف بمهمة', 'check'], ['new/ipc', 'مستخلص جديد', 'stmt'],
         ['log', 'كل المستندات', 'list'], ['parties', 'الأطراف', 'users'], ['portfolio', 'محفظة المشاريع', 'building'], ['me', 'إنجازاتي', 'check']] },
     acc: { n: 'المحاسب', home: 'office', nav: [['home', 'الرئيسية', 'home'], ['inbox', 'الاعتماد', 'inbox'], ['new/cash', 'سند جديد', 'money'], ['log', 'المستندات', 'list'], ['parties', 'الأطراف', 'users']],
-      more: [['treasury', 'الخزنة والعهد', 'wallet'], ['subaccts', 'حسابات المقاولين', 'hat'], ['alerts', 'التنبيهات', 'bell'], ['statement', 'كشف حساب طرف', 'receipt'], ['partners', 'الشركاء والسلف', 'users'], ['ipcs', 'المستخلصات', 'stmt'], ['new/pr', 'طلب دفع لمقاول', 'send'], ['new/rec', 'مطابقة بنكية', 'building'], ['new/tk', 'تكليف بمهمة', 'check'],
+      more: [['treasury', 'الخزنة والعهد', 'wallet'], ['subaccts', 'حسابات المقاولين', 'hat'], ['alerts', 'التنبيهات', 'bell'], ['statement', 'كشف حساب طرف', 'receipt'], ['partners', 'الشركاء والسلف', 'users'], ['ipcs', 'المستخلصات', 'stmt'], ['new/ipc', 'مستخلص جديد', 'stmt'], ['new/pr', 'طلب دفع لمقاول', 'send'], ['new/rec', 'مطابقة بنكية', 'building'], ['new/tk', 'تكليف بمهمة', 'check'],
         ['new/pt', 'طرف جديد', 'plus'], ['quality', 'فحص البيانات', 'filter'], ['new/mt', 'توريد خامات', 'truck'], ['dash', 'لوحة المشروع', 'pie'], ['mine', 'سجلاتي', 'folder']] },
     owner: { n: 'المدير', home: 'office', nav: [['home', 'الرئيسية', 'home'], ['inbox', 'الاعتماد', 'inbox'], ['dash', 'اللوحة', 'pie'], ['portfolio', 'المشاريع', 'building'], ['parties', 'الأطراف', 'users']],
       more: [['alerts', 'التنبيهات', 'bell'], ['treasury', 'الخزنة والعهد', 'wallet'], ['subaccts', 'حسابات المقاولين', 'hat'], ['statement', 'كشف حساب طرف', 'receipt'], ['partners', 'الشركاء والسلف', 'users'], ['ipcs', 'المستخلصات', 'stmt'], ['margins', 'ربح البنود', 'bars'], ['evm', 'القيمة المكتسبة', 'gauge'],
         ['materials', 'مطابقة الخامات', 'scale'], ['issues', 'الملاحظات والتأخيرات', 'clipcheck'], ['subs', 'تقييم المقاولين', 'users'], ['quality', 'فحص البيانات', 'filter'],
-        ['new/tk', 'تكليف بمهمة', 'check'], ['users', 'المستخدمون والأدوار', 'shield'], ['new/co', 'أمر تغيير', 'edit'], ['new/pr', 'طلب دفع لمقاول', 'send'], ['new/rec', 'مطابقة بنكية', 'building'], ['log', 'كل المستندات', 'list'], ['new/cash', 'سند جديد', 'money'], ['mine', 'سجلاتي', 'folder']] },
+        ['new/tk', 'تكليف بمهمة', 'check'], ['new/ipc', 'مستخلص جديد', 'stmt'], ['users', 'المستخدمون والأدوار', 'shield'], ['new/co', 'أمر تغيير', 'edit'], ['new/pr', 'طلب دفع لمقاول', 'send'], ['new/rec', 'مطابقة بنكية', 'building'], ['log', 'كل المستندات', 'list'], ['new/cash', 'سند جديد', 'money'], ['mine', 'سجلاتي', 'folder']] },
     admin: { n: 'مدير المنظومة', home: 'office', nav: [['home', 'الرئيسية', 'home'], ['inbox', 'الاعتماد', 'inbox'], ['dash', 'اللوحة', 'pie'], ['portfolio', 'المشاريع', 'building'], ['log', 'المستندات', 'list']],
       more: [['new/qs', 'حصر أعمال', 'ruler'], ['new/sq', 'حصر باطن', 'hat'], ['new/ir', 'طلب فحص', 'clipcheck'], ['new/mt', 'توريد خامات', 'truck'], ['new/dr', 'تقرير يومي', 'cal'],
         ['new/cash', 'سند نقدية', 'money'], ['new/co', 'أمر تغيير', 'edit'], ['new/nc', 'ملاحظة أو تأخير', 'alert'], ['new/bi', 'بند مقايسة جديد', 'plus'], ['new/si', 'بند باطن جديد', 'plus'],
-        ['new/pt', 'طرف جديد', 'plus'], ['new/pr', 'طلب دفع لمقاول', 'send'], ['new/rec', 'مطابقة بنكية', 'building'], ['new/ev', 'تقييم مقاول', 'users'], ['new/tk', 'تكليف بمهمة', 'check'],
+        ['new/pt', 'طرف جديد', 'plus'], ['new/pr', 'طلب دفع لمقاول', 'send'], ['new/rec', 'مطابقة بنكية', 'building'], ['new/ev', 'تقييم مقاول', 'users'], ['new/tk', 'تكليف بمهمة', 'check'], ['new/ipc', 'مستخلص جديد', 'stmt'],
         ['alerts', 'التنبيهات', 'bell'], ['treasury', 'الخزنة والعهد', 'wallet'], ['subaccts', 'حسابات المقاولين', 'hat'], ['users', 'المستخدمون والأدوار', 'shield'],
         ['statement', 'كشف حساب طرف', 'receipt'], ['partners', 'الشركاء والسلف', 'users'], ['ipcs', 'المستخلصات', 'stmt'], ['margins', 'ربح البنود', 'bars'], ['evm', 'القيمة المكتسبة', 'gauge'],
         ['materials', 'مطابقة الخامات', 'scale'], ['issues', 'الملاحظات والتأخيرات', 'clipcheck'], ['productivity', 'الإنتاجية', 'tools'], ['subs', 'تقييم المقاولين', 'users'], ['quality', 'فحص البيانات', 'filter'],
         ['parties', 'الأطراف', 'users'], ['mine', 'سجلاتي', 'folder'], ['me', 'إنجازاتي', 'check']] },
     client: { n: 'العميل', home: 'client', nav: [['home', 'الرئيسية', 'home'], ['statement', 'كشف الحساب', 'receipt'], ['ipcs', 'المستخلصات', 'stmt'], ['issues', 'الملاحظات', 'clipcheck']], more: [] }
   };
-  var CAN_SUBMIT = { site: ['qs', 'sq', 'ir', 'mt', 'dr', 'cash', 'nc', 'ev'], pm: ['qs', 'sq', 'ir', 'mt', 'dr', 'cash', 'co', 'nc', 'bi', 'si', 'pr', 'ev', 'pt', 'tk'],
-    acc: ['cash', 'mt', 'pr', 'rec', 'pt', 'tk'], owner: ['cash', 'co', 'pr', 'rec', 'pt', 'ev', 'tk'], admin: ['qs', 'sq', 'ir', 'mt', 'cash', 'dr', 'co', 'nc', 'bi', 'si', 'pt', 'pr', 'ev', 'rec', 'tk'], client: [] };
+  var CAN_SUBMIT = { site: ['qs', 'sq', 'ir', 'mt', 'dr', 'cash', 'nc', 'ev'], pm: ['qs', 'sq', 'ir', 'mt', 'dr', 'cash', 'co', 'nc', 'bi', 'si', 'pr', 'ev', 'pt', 'tk', 'ipc'],
+    acc: ['cash', 'mt', 'pr', 'rec', 'pt', 'tk', 'ipc'], owner: ['cash', 'co', 'pr', 'rec', 'pt', 'ev', 'tk', 'ipc'], admin: ['qs', 'sq', 'ir', 'mt', 'cash', 'dr', 'co', 'nc', 'bi', 'si', 'pt', 'pr', 'ev', 'rec', 'tk', 'ipc'], client: [] };
   /* فريق المشروع للتكليف: [المعرّف، الاسم، الدور]. في التجربة المعرّف هو الدور */
   function team() {
     if (!S.data) return [];
@@ -151,10 +151,10 @@
 
   /* ---------- أنواع المستندات ---------- */
   var TYPE = { qs: 'حصر أعمال', sq: 'حصر باطن', ir: 'طلب فحص', mt: 'توريد خامات', cash: 'سند نقدية', dr: 'تقرير يومي',
-    co: 'أمر تغيير', nc: 'ملاحظة موقع', bi: 'بند مقايسة جديد', si: 'بند باطن جديد', pt: 'طرف جديد', pr: 'طلب دفع لمقاول', ev: 'تقييم مقاول', rec: 'مطابقة بنكية', tk: 'مهمة' };
-  var ICON = { qs: 'ruler', sq: 'hat', ir: 'clipcheck', mt: 'truck', cash: 'money', dr: 'cal', co: 'edit', nc: 'alert', bi: 'plus', si: 'plus', pt: 'user', pr: 'send', ev: 'users', rec: 'building', tk: 'check' };
+    co: 'أمر تغيير', nc: 'ملاحظة موقع', bi: 'بند مقايسة جديد', si: 'بند باطن جديد', pt: 'طرف جديد', pr: 'طلب دفع لمقاول', ev: 'تقييم مقاول', rec: 'مطابقة بنكية', tk: 'مهمة', ipc: 'مستخلص' };
+  var ICON = { qs: 'ruler', sq: 'hat', ir: 'clipcheck', mt: 'truck', cash: 'money', dr: 'cal', co: 'edit', nc: 'alert', bi: 'plus', si: 'plus', pt: 'user', pr: 'send', ev: 'users', rec: 'building', tk: 'check', ipc: 'stmt' };
   var SHEET = { qs: '20 حصر الأعمال', sq: '21 حصر الباطن', ir: '22 طلبات الفحص', mt: '25 التوريدات', cash: '24 دفتر النقدية', dr: '61 التقارير اليومية',
-    co: '23 أوامر التغيير', nc: '62 المراسلات والمتابعة', bi: '12 المقايسة', si: '13 بنود الباطن', pt: '12 الأطراف', pr: '72 سجل التطبيق', ev: '72 سجل التطبيق', rec: '72 سجل التطبيق', tk: '72 سجل التطبيق' };
+    co: '23 أوامر التغيير', nc: '62 المراسلات والمتابعة', bi: '12 المقايسة', si: '13 بنود الباطن', pt: '12 الأطراف', pr: '72 سجل التطبيق', ev: '72 سجل التطبيق', rec: '72 سجل التطبيق', tk: '72 سجل التطبيق', ipc: '30 سجل المستخلصات' };
   var LOG_ONLY = ['pr', 'ev', 'rec', 'tk'];
   var NC_NAME = { NCR: 'عدم مطابقة', SNG: 'ملاحظة تسليم', RFI: 'طلب معلومات', DLY: 'تأخير' };
   function typeName(x) {
@@ -168,6 +168,7 @@
     if (x.type === 'bi' || x.type === 'si') return (Number(x.qty) || 0) * (Number(x.rate) || 0);
     if (x.type === 'pr') return Number(x.amount) || 0;
     if (x.type === 'rec') return Number(x.diff) || 0;
+    if (x.type === 'ipc') return Number(x.ipcGross) || 0;
     return null;
   }
   function title(x) {
@@ -186,6 +187,7 @@
     if (x.type === 'ev') return no + ' — تقييم ' + x.contract;
     if (x.type === 'rec') return no + ' — مطابقة ' + x.account;
     if (x.type === 'tk') return no + ' — مهمة لـ ' + (x.toName || '');
+    if (x.type === 'ipc') return no + ' — مستخلص ' + (x.contract || '');
     return no;
   }
   function sub(x) {
@@ -202,6 +204,7 @@
     if (x.type === 'ev') return 'الجودة ' + x.quality + ' • الالتزام ' + x.time + ' • السلامة ' + x.safety + ' • التعاون ' + x.coop;
     if (x.type === 'rec') return 'الكشف ' + money(x.stmtBalance) + '‏ — الفرق ' + money(x.diff);
     if (x.type === 'tk') return (x.title || '') + (x.due ? '‏ — قبل ' + dateShort(isoTime(x.due)) : '');
+    if (x.type === 'ipc') return (x.kind || 'جارى') + '‏ — ' + party(contract(x.contract).party).name + '‏ — حصر لحد ' + (x.to ? dateShort(isoTime(x.to)) : '') + (x.ipcRows ? ' (' + x.ipcRows + ' سطر)' : '');
     return '';
   }
 
@@ -341,6 +344,7 @@
   var SEQ_PREFIX = { qs: ['QS-', 4], sq: ['SQ-', 4], ir: ['IR-', 3], mt: ['MT-', 4], dr: ['DR-', 3], co: ['CO-', 3], pt: ['PTY-', 3] };
   function demoSheetId(x) {
     if (LOG_ONLY.indexOf(x.type) >= 0) return '';
+    if (x.type === 'ipc') return R.ipcDemoId ? R.ipcDemoId(x) : '';
     if (x.type === 'nc') { x.type = 'nc'; var pre = { NCR: 'NCR-', SNG: 'SNG-', RFI: 'RFI-', DLY: 'LTR-' }[x.kind] || 'LTR-'; var sq0 = S.data.seq || (S.data.seq = {}), k0 = x.project + '|nc|' + x.kind; sq0[k0] = (sq0[k0] || 0) + 1; return pre + ('000' + sq0[k0]).slice(-3); }
     if (x.type === 'bi' || x.type === 'si') {
       var list = x.type === 'bi' ? S.data.boq : S.data.subItems, mx = 0, re = new RegExp('^' + x.contract + '-B(\\d+)$');
@@ -437,7 +441,7 @@
         x.status = 'مرفوض'; x.reason = extra.reason; x.note = extra.note || ''; x.decidedBy = who; x.decidedAt = t;
         x.log = (x.log || []).concat([[t, 'رُفض: ' + extra.reason, who]]);
       }
-      saveDemo(); return r;
+      saveDemo(); emit('decided', x); return r;
     };
     if (!LIVE) return Promise.resolve(apply({ ok: true }));
     if (navigator.onLine === false) return Promise.resolve({ ok: false, error: 'offline' });
@@ -447,7 +451,7 @@
   /* مين يقرر في المستند (نفس قاعدة السكريبت): محدش يعتمد حاجة سجّلها بنفسه */
   function approvers(x) {
     var up = function () { return x.byRole === 'owner' ? ['admin'] : x.byRole === 'admin' ? ['owner'] : ['owner', 'admin']; };
-    if (['co', 'bi', 'si', 'pr', 'pt'].indexOf(x.type) >= 0) return up();
+    if (['co', 'bi', 'si', 'pr', 'pt', 'ipc'].indexOf(x.type) >= 0) return up();
     if (x.type === 'cash' && x.flags && x.flags.length) return up();
     if (x.type === 'ev' || x.type === 'rec' || x.type === 'tk') return [];
     if (x.type === 'cash') {

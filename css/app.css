@@ -851,3 +851,5 @@ a.row { text-decoration: none; color: inherit; }
 .row[disabled] { opacity: 1; cursor: default; }
 .chk { display: flex; gap: 10px; align-items: center; font-size: 14px; font-weight: 700; margin: 6px 2px 14px; cursor: pointer; }
 .chk input { width: 20px; height: 20px; accent-color: var(--green); }
+.lnk.red { color: var(--red); }
+.ipcp .acct-h { margin-bottom: 6px; }

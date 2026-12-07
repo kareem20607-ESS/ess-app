@@ -130,6 +130,8 @@
     if (x.type === 'pr') kv = [['العقد', x.contract], ['المقاول', R.party(R.contract(x.contract).party).name], ['المبلغ', money(x.amount)], ['المستخلص', x.ipc || '—'], ['التاريخ', x.date]];
     if (x.type === 'ev') kv = [['العقد', x.contract], ['المقاول', R.party(R.contract(x.contract).party).name], ['الجودة', x.quality + ' / 5'], ['المواعيد', x.time + ' / 5'], ['السلامة', x.safety + ' / 5'], ['التعاون', x.coop + ' / 5']];
     if (x.type === 'rec') kv = [['الحساب', x.account], ['رصيد الكشف', money(x.stmtBalance)], ['رصيد الشيت', money(x.sysBalance)], ['الفرق', money(x.diff)], ['التاريخ', x.date]];
+    if (x.type === 'ipc') kv = [['العقد', x.contract + ' — ' + R.party(R.contract(x.contract).party).name], ['النوع', x.kind || 'جارى'], ['الحصر لحد', x.to ? R.dateLong(R.isoTime(x.to)) : '—'], ['سطور الحصر', x.ipcRows || '—'],
+      ['الأعمال الحالية', money(x.ipcGross)], ['غرامات', x.penalty ? money(x.penalty) : '—'], ['خصومات أخرى', x.otherDed ? money(x.otherDed) + (x.dedNote ? ' — ' + x.dedNote : '') : '—']].concat(x.clientDoc ? [['قيمة مستند العميل', money(x.clientDoc)]] : []).concat([['تاريخ التقديم', x.date]]);
     if (x.type === 'tk') kv = [['المطلوب من', x.toName || '—'], ['من', x.byName || '—'], ['مطلوبة قبل', x.due ? R.dateLong(R.isoTime(x.due)) : '—'], ['المرجع', x.ref || '—'], ['التاريخ', x.date]];
     if (x.type === 'dr') kv = [['التاريخ', x.date + ' — ' + R.dayName(R.isoTime(x.date))], ['الطقس', x.weather || '—'], ['العمالة', x.labor != null ? x.labor + ' عامل' : '—'], ['المعدات', x.equipment != null ? x.equipment + ' معدة' : '—'], ['مهندس الموقع', x.engineer || x.byName || '—']];
     var html = '<div class="kv2">' + kv.map(function (k) { return '<div><div class="k">' + k[0] + '</div><div class="v">' + esc(k[1]) + '</div></div>'; }).join('') + '</div>';
@@ -155,6 +157,7 @@
     if (x.type === 'ev') return 'تقييم ' + R.party(R.contract(x.contract).party).name;
     if (x.type === 'rec') return 'مطابقة ' + x.account;
     if (x.type === 'tk') return x.title || 'مهمة';
+    if (x.type === 'ipc') return 'مستخلص ' + (x.kind || 'جارى') + ' — ' + R.party(R.contract(x.contract).party).name;
     return '';
   }
   /* تعديلات المعتمِد قبل الترحيل */
@@ -198,7 +201,7 @@
     return R.head({ title: x.id || x.no || R.typeName(x), back: true }) + '<main class="view ' + (foot ? 'form-view' : 'flush') + ' paper">' + hero +
       '<div class="pad14">' +
       '<div class="dmeta">' + R.chip(x.status) + '<span>' + R.typeName(x) + (date ? ' — ' + esc(date) : '') + '</span>' + (x.no && x.id ? '<span class="ltr faint">' + esc(x.no) + '</span>' : '') + '</div>' +
-      '<h2 class="dtitle">' + esc(heading(x)) + '</h2>' + (v != null ? '<div class="dval' + (x.type === 'cash' && x.dir === 'in' ? ' green' : '') + '">' + money(v) + '</div>' : '') + fields(x) +
+      '<h2 class="dtitle">' + esc(heading(x)) + '</h2>' + (v != null ? '<div class="dval' + (x.type === 'cash' && x.dir === 'in' ? ' green' : '') + '">' + money(v) + '</div>' : '') + fields(x) + (x.type === 'ipc' && x.status === 'مسجَّل' && R.ipc ? '<div style="margin-top:12px">' + R.ipc.preview(x) + '</div>' : '') +
       (x.notes ? '<div class="fh" style="margin-top:8px;font-size:12.5px">ملاحظات: ' + esc(x.notes) + '</div>' : '') +
       '<div style="margin-top:12px">' + (x.status === 'مسجَّل' ? warnings(x).map(alertHtml).join('') : '') + sheetBox + rejBox + '</div>' +
       (decide ? editBox(x) : '') + who + tl + '</div></main>' + (foot || R.nav(''));
@@ -240,6 +243,7 @@
     var text = (edits && edits.approvedQty != null ? 'بكمية معتمدة ' + qn(edits.approvedQty) + ' بدل ' + qn(x.qty) + '. ' : '') +
       (R.LOG_ONLY.indexOf(x.type) >= 0 ? 'هيتعتمد ويتسجّل في «72 سجل التطبيق»' + (x.type === 'pr' ? '، والمحاسب يقدر يصرف عليه.' : '.') :
         x.type === 'pt' ? 'هيتضاف في «12 الأطراف» بالملف الرئيسي برقم جديد.' : 'هيتكتب في «' + sheet + '» في ملف المشروع وياخد رقمه من الشيت، ويتقفل.');
+    if (x.type === 'ipc') text = /^[SP]/.test(x.contract) ? 'هيتسجل معتمد في «33 سجل مستخلصات الباطن» برقم جديد، والحصر بتاعه هيتعلّم برقمه.' : 'هيتسجل في «30 سجل المستخلصات» برقم جديد وحالته «مقدَّم»، والحصر بتاعه هيتعلّم برقمه. اعتماد العميل بتسجله بعدين من شاشة المستخلصات.';
     if (x.type === 'tk') text = 'هتتقفل وتوصل إشعار لـ' + (x.byName || 'اللي كلّفك') + ' إنها خلصت.';
     R.confirmBox({ title: (x.type === 'tk' ? 'خلصت ' : 'اعتماد ') + (x.no || '') + '؟', text: text, ok: x.type === 'tk' ? 'أيوه خلصت' : 'اعتماد وترحيل', onOk: function () {
       if (busy) return; busy = true;

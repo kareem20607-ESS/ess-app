@@ -50,9 +50,9 @@
       (k.d.wht ? line('− خصم منبع ' + num((c.wht || 0) * 100, 1) + '%', k.d.wht) : '') + (k.pen ? line('− غرامات', k.pen) : '') + (k.oth ? line('− خصومات أخرى', k.oth) : '') +
       (k.d.vat ? line('+ ض.ق.م ' + num((c.vat || 0) * 100, 1) + '%', k.d.vat) : '') + line('= صافي المستخلص', k.net, 'tot ' + (k.net < 0 ? 'red' : 'green')) + '</div>' +
       (!c.ret && !c.wht && !c.vat && !sub ? '<div class="alert info">' + IC.info + '<div>العقد ده مفيهوش تأمين ولا ضرايب في «11 العقود»، فالصافي = الأعمال. لو فيه نسب، سجّلها في العقد قبل الاعتماد.</div></div>' : '') +
-      '<div class="sect">البنود<span class="s">' + items.length + ' بند</span></div><div class="list boxed">' + items.slice(0, 8).map(function (o) {
+      '<div class="sect">البنود<span class="s">' + items.length + ' بند</span></div><div class="list boxed">' + items.slice(0, document.body.classList.contains('wide') ? 400 : 8).map(function (o) {
         return '<div class="row">' + R.lead('ruler', 'ink') + '<span class="rm"><span class="rt"><span class="ltr">' + esc(o.code) + '</span> ' + esc(o.desc) + '</span><span class="rs">' + qn(o.qty) + ' ' + esc(R.boq(o.code).unit || '') + ' • ' + o.n + ' سطر حصر</span></span><span class="re"><span class="amt">' + money(o.v) + '</span></span></div>';
-      }).join('') + (items.length > 8 ? '<div class="row more">و ' + (items.length - 8) + ' بند كمان</div>' : '') + '</div>' +
+      }).join('') + (items.length > 8 && !document.body.classList.contains('wide') ? '<div class="row more">و ' + (items.length - 8) + ' بند كمان</div>' : '') + '</div>' +
       '<div class="fh">الأرقام النهائية بتحسبها «' + (sub ? '33 سجل مستخلصات الباطن' : '30 سجل المستخلصات') + '» بعد الترحيل، بنفس الشروط.' + (sub ? ' مستخلص الباطن بيتعتمد على طول مع اعتماد المدير.' : ' مستخلص العميل بيتسجل «مقدَّم» لحد ما تسجّل اعتماد العميل.') + '</div>';
   }
 

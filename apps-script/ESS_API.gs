@@ -24,7 +24,7 @@
  */
 
 var ESS = {
-  VERSION: '2026-12-07.4',
+  VERSION: '2026-12-08.1',
   CLIENT_ID: '1056725226044-sa1oso1svf0ro3vuamvr1mijg1sf00hm.apps.googleusercontent.com',
   MASTER_ID: '1b2xAjC7MnefS9X9kCdqQLWkFQoWLKhr1Dml72aOh2Yo',      // ESS-ADM-001 — المنظومة الرئيسية v3
   APP_URL: 'https://kareem20607-ess.github.io/ess-app/',
@@ -93,6 +93,13 @@ function essRoute_(b) {
   if (act === 'ipcSet') return essIpcSet_(me, b);
   if (act === 'ipcPdf') return essIpcPdf_(me, b);
   if (act === 'userSave') return essUserSave_(me, b.user || {});
+  if (act === 'papers') return essPapers_(me, b);
+  if (act === 'paperAdd') return essPaperAdd_(me, b);
+  if (act === 'paperSet') return essPaperSet_(me, b);
+  if (act === 'paperFile') return essPaperFile_(me, b);
+  if (act === 'printList') return essPrintList_(me, b);
+  if (act === 'printPdf') return essPrintPdf_(me, b);
+  if (act === 'exportXlsx') return essExportXlsx_(me, b);
   throw essErr_('invalid', 'طلب غير معروف.');
 }
 
@@ -1235,9 +1242,10 @@ function essIpcPdf_(me, b) {
   if (!m) throw essErr_('invalid', 'كود المستخلص غلط.');
   if (me.role === 'client') { var mine = essFin_(p).contracts.filter(function (c) { return c.party === me.party; }).map(function (c) { return c.code; }); if (mine.indexOf(m[1]) < 0) throw essErr_('forbidden', 'المستخلص ده مش على عقودك.'); }
   else if (['pm', 'acc', 'owner', 'admin'].indexOf(me.role) < 0) throw essErr_('forbidden', 'الطباعة للمكتب.');
-  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  var lock = LockService.getScriptLock(), keep = null; lock.waitLock(30000);
   try {
     var ss = essFile_(p.id), s = essIpcSpec_(m[1]), sh = essSheet_(ss, s.view);
+    keep = [sh, sh.getRange('D5').getValue(), sh.getRange('G5').getValue()];
     sh.getRange('D5').setValue(m[1]); sh.getRange('G5').setValue(Number(m[2]));
     SpreadsheetApp.flush();
     var msg = String(sh.getRange('H5').getDisplayValue() || '');
@@ -1247,7 +1255,290 @@ function essIpcPdf_(me, b) {
     var r = UrlFetchApp.fetch(url, { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
     if (r.getResponseCode() !== 200) throw essErr_('server', 'جوجل ما رجّعتش الـ PDF (' + r.getResponseCode() + '). جرّب تاني بعد دقيقة.');
     return { ok: true, name: p.code + ' ' + code + '.pdf', data: Utilities.base64Encode(r.getBlob().getBytes()), check: msg };
+  } finally {
+    try { if (keep) { keep[0].getRange('D5').setValue(keep[1]); keep[0].getRange('G5').setValue(keep[2]); } } catch (e) { }
+    lock.releaseLock();
+  }
+}
+
+/* ======================= أوراق المشروع (المرحلة 3) =======================
+   الورق الرسمي للمشروع: اللوحات المعتمدة، والنسخ الموقّعة من المستخلصات، ومستندات العقود، وخطابات الضمان.
+   الملفات بتتحفظ في فولدر «📎 أوراق المشروع» جنب ملف المشروع على Drive (خاص، والتطبيق بيوصلها عن طريق السكريبت بس)،
+   وكل ملف ليه سطر في ورقة «66 أوراق المشروع» في ملف المشروع: بتتعمل لوحدها مع أول ورقة. */
+var ESS_PAP = {
+  sheet: '66 أوراق المشروع',
+  cols: ['الكود', 'النوع', 'التصنيف', 'الرقم / المرجع', 'العنوان', 'المراجعة', 'التاريخ', 'الحالة', 'المقياس', 'اعتمدها', 'العقد', 'المستخلص', 'القيمة',
+    'القيمة المعتمدة', 'الفرق', 'سبب الفرق', 'تاريخ الانتهاء', 'الصفحات', 'البنود المرتبطة', 'الملف', 'File ID', 'رفعها', 'تاريخ الرفع', 'ملاحظات'],
+  types: { dwg: 'لوحة', ipc: 'مستخلص معتمد', doc: 'مستند عقد', grt: 'خطاب ضمان' },
+  folders: { dwg: 'اللوحات المعتمدة', ipc: 'المستخلصات المعتمدة', doc: 'العقود ومرفقاتها', grt: 'خطابات الضمان' },
+  cats: { dwg: ['معمارى', 'إنشائى', 'واجهات', 'كهرباء', 'صحى', 'تكييف', 'لاندسكيب', 'أخرى'],
+    doc: ['العقد الموقّع', 'المقايسة التعاقدية', 'المواصفات الفنية', 'محضر تسليم الموقع', 'ملحق عقد', 'أخرى'],
+    grt: ['ضمان دفعة مقدمة', 'ضمان حسن تنفيذ', 'ضمان ابتدائى', 'أخرى'] },
+  dwgStatus: ['للتنفيذ', 'بملاحظات', 'للعلم', 'ملغاة'],
+  reasons: ['خصم كميات', 'فرق فئات', 'استقطاعات', 'سبب تانى'],
+  maxBytes: 25 * 1024 * 1024
+};
+function essPapRole_(me, kind) {
+  if (me.role === 'client') return false;
+  if (me.role === 'site') return kind === 'dwg';
+  return true;
+}
+function essPapSheet_(ss, create) {
+  var sh = ss.getSheetByName(ESS_PAP.sheet);
+  if (sh || !create) return sh;
+  sh = ss.insertSheet(ESS_PAP.sheet, ss.getNumSheets());
+  sh.setRightToLeft(true);
+  var n = ESS_PAP.cols.length;
+  sh.getRange(1, 2).setValue('ايجيبت سمارت سوليوشن للمقاولات والتوريدات   │   Egypt Smart Solution – ESS').setFontWeight('bold').setFontColor('#C9A227');
+  sh.getRange(1, 1, 2, n + 1).setBackground('#151515');
+  sh.getRange(2, 2).setValue('📎  66  │  أوراق المشروع').setFontWeight('bold').setFontSize(14).setFontColor('#FFFFFF');
+  sh.getRange(3, 2).setValue('اللوحات المعتمدة والنسخ الموقّعة من المستخلصات ومستندات العقود وخطابات الضمان — كل سطر بيتكتب من التطبيق مع رفع الملف، والملف نفسه فى فولدر «📎 أوراق المشروع» جنب الملف ده').setFontColor('#555555');
+  sh.getRange(5, 2).setValue('لو عايز تصحّح بيان، صحّحه فى السطر هنا. ما تمسحش «الكود» ولا «File ID».').setFontColor('#8A6D0B');
+  sh.getRange(ESS.HEAD, 2, 1, n).setValues([ESS_PAP.cols]).setFontWeight('bold').setBackground('#151515').setFontColor('#C9A227').setWrap(true);
+  sh.setFrozenRows(ESS.HEAD);
+  sh.setColumnWidth(1, 18);
+  [80, 110, 110, 100, 220, 70, 90, 90, 70, 120, 70, 80, 110, 110, 100, 110, 90, 60, 140, 120, 60, 130, 90, 200].forEach(function (w, i) { sh.setColumnWidth(i + 2, w); });
+  try { sh.protect().setDescription('أوراق المشروع — التطبيق بيكتب هنا').setWarningOnly(true); } catch (e) { }
+  SpreadsheetApp.flush();
+  ESS_HDR = {};
+  return sh;
+}
+function essPapRows_(ss) {
+  var sh = essPapSheet_(ss, false); if (!sh) return [];
+  return essTable_(sh).filter(function (r) { return /^PAP-\d+$/.test(String(r['الكود'] || '').trim()); }).map(function (r) {
+    var kind = ''; Object.keys(ESS_PAP.types).forEach(function (k) { if (ESS_PAP.types[k] === String(r['النوع'] || '').trim()) kind = k; });
+    var num = function (k) { return r[k] === '' || r[k] === null || r[k] === undefined ? null : essNum_(r[k]); };
+    return { code: String(r['الكود']).trim(), kind: kind, cat: String(r['التصنيف'] || ''), ref: String(r['الرقم / المرجع'] || '').trim(), title: String(r['العنوان'] || ''),
+      rev: num('المراجعة'), date: essIso_(r['التاريخ']), status: String(r['الحالة'] || ''), scale: String(r['المقياس'] || ''), by: String(r['اعتمدها'] || ''),
+      contract: String(r['العقد'] || '').trim(), ipc: String(r['المستخلص'] || '').trim(), value: num('القيمة'), approved: num('القيمة المعتمدة'), diff: num('الفرق'),
+      reason: String(r['سبب الفرق'] || ''), expiry: essIso_(r['تاريخ الانتهاء']), pages: num('الصفحات'), items: String(r['البنود المرتبطة'] || ''),
+      file: String(r['File ID'] || '').trim(), upBy: String(r['رفعها'] || ''), upAt: essIso_(r['تاريخ الرفع']), notes: String(r['ملاحظات'] || ''), row: r._row };
+  }).filter(function (x) { return x.kind; });
+}
+/* فولدر أوراق المشروع جنب ملف المشروع، وجواه فولدر لكل نوع */
+function essPapFolder_(p, kind) {
+  var props = PropertiesService.getScriptProperties(), key = 'PAP_' + p.code, id = props.getProperty(key), root = null;
+  if (id) try { root = DriveApp.getFolderById(id); if (root.isTrashed()) root = null; } catch (e) { root = null; }
+  if (!root) {
+    var parent = null;
+    try { var it = DriveApp.getFileById(p.id).getParents(); if (it.hasNext()) parent = it.next(); } catch (e) { }
+    if (!parent) parent = essFolder_();
+    root = parent.createFolder('📎 أوراق المشروع — ' + p.code);
+    props.setProperty(key, root.getId());
+  }
+  var name = ESS_PAP.folders[kind], it2 = root.getFoldersByName(name);
+  return it2.hasNext() ? it2.next() : root.createFolder(name);
+}
+/* بيانات العقود والمشروع اللي شاشة «العقد ومرفقاته» محتاجاها */
+function essPapContext_(p, ss) {
+  var kv = {};
+  try {
+    var d = ss.getSheetByName(ESS.P.data);
+    if (d) d.getRange(1, 1, Math.min(d.getLastRow(), 120), 8).getValues().forEach(function (r) {
+      for (var j = 0; j < r.length; j++) if (/^P_[A-Z_]+$/.test(String(r[j]))) { kv[String(r[j])] = r[3]; break; }
+    });
+  } catch (e) { }
+  var cts = essTable_(essSheet_(ss, ESS.P.contracts)).filter(function (r) { return /^[CSP]\d/.test(String(r['كود العقد'] || '').trim()); }).map(function (r) {
+    return [String(r['كود العقد']).trim(), String(r['النوع'] || ''), String(r['الطرف'] || ''), String(r['الوصف / نطاق الأعمال'] || ''), essIso_(r['تاريخ التوقيع']), essIso_(r['تاريخ البدء']),
+      essNum_(r['المدة (يوم)']), essIso_(r['الانتهاء المخطط']), String(r['الحالة'] || ''), essNum_(r['قيمة العقد']), essNum_(r['الدفعة المقدمة']), String(r['تأمين أعمال %'] || '')];
+  });
+  var boqN = 0; try { boqN = essTable_(essSheet_(ss, ESS.P.boq)).filter(function (r) { return /^C\d+-/.test(String(r['كود البند'] || '')); }).length; } catch (e) { }
+  return { contracts: cts, boqN: boqN,
+    proj: { contractDate: essIso_(kv.P_CONTRACT_DATE), start: essIso_(kv.P_START), duration: essNum_(kv.P_DURATION), finish: essIso_(kv.P_FINISH_PLAN), finishRev: essIso_(kv.P_FINISH_REV),
+      consultant: String(kv.P_CONSULTANT || ''), client: String(kv.P_CLIENT || '') } };
+}
+function essPapers_(me, b) {
+  var p = essProjectById_(me, String(b.project || ''));
+  if (me.role === 'client') throw essErr_('forbidden', 'أوراق المشروع للفريق.');
+  var ss = essFile_(p.id), rows = essPapRows_(ss);
+  if (me.role === 'site') rows = rows.filter(function (x) { return x.kind === 'dwg'; });
+  var out = { ok: true, at: Date.now(), project: p.code, rows: rows, sheet: !!essPapSheet_(ss, false), lists: { cats: ESS_PAP.cats, dwgStatus: ESS_PAP.dwgStatus, reasons: ESS_PAP.reasons } };
+  if (me.role !== 'site') { var c = essPapContext_(p, ss); out.contracts = c.contracts; out.boqN = c.boqN; out.proj = c.proj; }
+  return out;
+}
+/* رفع ورقة: الملف PDF (أو صور اتجمعت PDF على الموبايل) + سطر في «66» */
+function essPaperAdd_(me, b) {
+  var p = essProjectById_(me, String(b.project || '')), x = b.paper || {}, f = b.file || {};
+  var kind = String(x.kind || '');
+  if (!ESS_PAP.types[kind]) throw essErr_('invalid', 'نوع الورقة غلط.');
+  if (['pm', 'acc', 'owner', 'admin'].indexOf(me.role) < 0) throw essErr_('forbidden', 'رفع الأوراق لمدير المشروع والمحاسب والمدير.');
+  if (me.role === 'acc' && kind === 'dwg') throw essErr_('forbidden', 'رفع اللوحات لمدير المشروع والمدير.');
+  var m = /^data:(application\/pdf|image\/(?:jpeg|png));base64,(.+)$/.exec(String(f.data || ''));
+  if (!m) throw essErr_('invalid', 'الملف لازم PDF أو صورة.');
+  var bytes = Utilities.base64Decode(m[2]);
+  if (bytes.length > ESS_PAP.maxBytes) throw essErr_('invalid', 'الملف أكبر من 25 ميجا. صغّره أو قسّمه.');
+  var t = function (v, n) { return String(v == null ? '' : v).trim().slice(0, n || 200); };
+  var day = function (v) { return /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : ''; };
+  var nb = function (v) { var s = String(v == null ? '' : v).replace(/[,\s]/g, ''); return s === '' ? null : (isNaN(Number(s)) ? NaN : Number(s)); };
+  var ss = essFile_(p.id), row = { kind: kind };
+  if (kind === 'dwg') {
+    row.cat = t(x.cat, 40); row.ref = t(x.ref, 40).toUpperCase(); row.title = t(x.title); row.rev = Math.max(0, Math.round(Number(x.rev) || 0)); row.date = day(x.date);
+    row.status = ESS_PAP.dwgStatus.indexOf(x.status) >= 0 ? x.status : 'للتنفيذ'; row.scale = t(x.scale, 30); row.by = t(x.by, 80); row.items = t(x.items, 400);
+    if (!row.ref || !row.title || !row.date) throw essErr_('invalid', 'رقم اللوحة والعنوان وتاريخ الاعتماد مطلوبين.');
+    if (ESS_PAP.cats.dwg.indexOf(row.cat) < 0) row.cat = 'أخرى';
+    var same = essPapRows_(ss).filter(function (y) { return y.kind === 'dwg' && y.ref === row.ref && y.rev === row.rev; });
+    if (same.length) throw essErr_('invalid', 'اللوحة ' + row.ref + ' Rev ' + row.rev + ' مرفوعة قبل كده (' + same[0].code + '). ارفعها كمراجعة جديدة.');
+  } else if (kind === 'ipc') {
+    row.ipc = t(x.ipc, 20); var mm = /^([CSP]\d+)-(\d+)$/.exec(row.ipc);
+    if (!mm) throw essErr_('invalid', 'اختار المستخلص.');
+    row.contract = mm[1]; row.approved = nb(x.approved); row.date = day(x.date); row.reason = t(x.reason, 200);
+    if (!(row.approved >= 0) || !row.date) throw essErr_('invalid', 'القيمة المعتمدة وتاريخ الاعتماد مطلوبين.');
+    var s = essIpcSpec_(mm[1]), reg = essSheet_(ss, s.reg), ipcRow = essTable_(reg).filter(function (r) { return r._row <= 107 && String(r['كود المستخلص'] || '').trim() === row.ipc; })[0];
+    if (!ipcRow) throw essErr_('not_found', 'المستخلص ' + row.ipc + ' مش في «' + s.reg + '».');
+    row.value = essNum_(ipcRow['صافى المستخلص']); row.diff = Math.round((row.approved - row.value) * 100) / 100;
+    if (Math.abs(row.diff) >= 1 && !row.reason) throw essErr_('invalid', 'فيه فرق ' + row.diff + ' بين المقدَّم والمعتمد. اختار سبب الفرق.');
+    row.title = 'مستخلص ' + row.ipc + ' — النسخة المعتمدة'; row.ref = row.ipc;
+  } else if (kind === 'doc') {
+    row.contract = t(x.contract, 20); row.cat = ESS_PAP.cats.doc.indexOf(x.cat) >= 0 ? x.cat : 'أخرى'; row.title = t(x.title) || row.cat; row.date = day(x.date); row.ref = t(x.ref, 60);
+    if (!row.contract) throw essErr_('invalid', 'اختار العقد.');
+  } else {
+    row.contract = t(x.contract, 20); row.cat = ESS_PAP.cats.grt.indexOf(x.cat) >= 0 ? x.cat : 'أخرى'; row.ref = t(x.ref, 80); row.value = nb(x.value); row.date = day(x.date); row.expiry = day(x.expiry);
+    row.title = row.cat + (row.ref ? ' — ' + row.ref : '');
+    if (!row.contract || !(row.value > 0) || !row.expiry) throw essErr_('invalid', 'العقد وقيمة الضمان وتاريخ الانتهاء مطلوبين.');
+  }
+  row.pages = Math.max(0, Math.round(Number(x.pages) || 0)) || null; row.notes = t(x.notes, 400);
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  var file = null;
+  try {
+    var sh = essPapSheet_(ss, true), h = essHeaders_(sh);
+    ESS_PAP.cols.forEach(function (c) { if (!h.col[c]) throw essErr_('sheet_changed', 'عمود «' + c + '» مش موجود في «' + ESS_PAP.sheet + '».'); });
+    var all = essPapRows_(ss), n = all.reduce(function (mx, y) { return Math.max(mx, Number(y.code.split('-')[1]) || 0); }, 0) + 1, code = 'PAP-' + ('00' + n).slice(-3);
+    var ext = m[1] === 'application/pdf' ? '.pdf' : m[1] === 'image/png' ? '.png' : '.jpg';
+    var nm = (kind === 'dwg' ? row.ref + ' Rev' + row.rev + ' — ' + row.title : kind === 'ipc' ? row.ipc + ' معتمد ' + row.date : row.contract + ' — ' + row.title).replace(/[\\\/:*?"<>|]/g, '-').slice(0, 120);
+    file = essPapFolder_(p, kind).createFile(Utilities.newBlob(bytes, m[1], nm + ext));
+    var vals = { 'الكود': code, 'النوع': ESS_PAP.types[kind], 'التصنيف': row.cat || '', 'الرقم / المرجع': row.ref || '', 'العنوان': row.title || '', 'المراجعة': kind === 'dwg' ? row.rev : '',
+      'التاريخ': row.date ? essToDate_(row.date) : '', 'الحالة': row.status || (kind === 'ipc' ? 'معتمد' : ''), 'المقياس': row.scale || '', 'اعتمدها': row.by || '', 'العقد': row.contract || '',
+      'المستخلص': row.ipc || '', 'القيمة': row.value == null ? '' : row.value, 'القيمة المعتمدة': row.approved == null ? '' : row.approved, 'الفرق': row.diff == null ? '' : row.diff,
+      'سبب الفرق': row.reason || '', 'تاريخ الانتهاء': row.expiry ? essToDate_(row.expiry) : '', 'الصفحات': row.pages || '', 'البنود المرتبطة': row.items || '',
+      'الملف': '=HYPERLINK("' + file.getUrl() + '","📎 افتح")', 'File ID': file.getId(), 'رفعها': me.name, 'تاريخ الرفع': essToDate_(essToday_()), 'ملاحظات': row.notes || '' };
+    var at = Math.max(sh.getLastRow() + 1, ESS.FIRST), line = [];
+    for (var c = 1; c <= h.width; c++) line.push('');
+    Object.keys(vals).forEach(function (k) { line[h.col[k] - 1] = vals[k]; });
+    sh.getRange(at, 1, 1, h.width).setValues([line]);
+    /* النسخة المعتمدة من مستخلص العميل: قيمتها بتتكتب في «قيمة مستند العميل» لو الخانة فاضية */
+    if (kind === 'ipc' && !/^[SP]/.test(row.contract)) {
+      try {
+        var rg = essSheet_(ss, ESS.P.ipcC), rh = essHeaders_(rg), rr = essIpcRegRows_(rg).filter(function (y) { return y.code === row.ipc; })[0];
+        if (rr && rh.col['قيمة مستند العميل'] && !rh.formula['قيمة مستند العميل'] && String(rg.getRange(rr.row, rh.col['قيمة مستند العميل']).getValue()) === '') rg.getRange(rr.row, rh.col['قيمة مستند العميل']).setValue(row.approved);
+      } catch (e) { }
+      essRepStale_(p.code);
+    }
+    SpreadsheetApp.flush();
+    var back = essPapRows_(ss).filter(function (y) { return y.code === code; })[0];
+    return { ok: true, paper: back, code: code };
+  } catch (err) {
+    if (file) try { file.setTrashed(true); } catch (e) { }
+    throw err;
   } finally { lock.releaseLock(); }
+}
+/* تعديل حالة لوحة (ملغاة / للتنفيذ / بملاحظات) */
+function essPaperSet_(me, b) {
+  if (['pm', 'owner', 'admin'].indexOf(me.role) < 0) throw essErr_('forbidden', 'تعديل الأوراق لمدير المشروع والمدير.');
+  var p = essProjectById_(me, String(b.project || '')), ss = essFile_(p.id), sh = essPapSheet_(ss, false);
+  if (!sh) throw essErr_('not_found', 'مفيش أوراق مرفوعة.');
+  var x = essPapRows_(ss).filter(function (y) { return y.code === String(b.code || ''); })[0];
+  if (!x) throw essErr_('not_found', 'الورقة مش موجودة.');
+  var h = essHeaders_(sh), st = String(b.status || '');
+  if (x.kind !== 'dwg' || ESS_PAP.dwgStatus.indexOf(st) < 0) throw essErr_('invalid', 'الحالة غلط.');
+  sh.getRange(x.row, h.col['الحالة']).setValue(st);
+  if (b.note) sh.getRange(x.row, h.col['ملاحظات']).setValue((x.notes ? x.notes + ' — ' : '') + String(b.note).slice(0, 200) + ' (' + me.name + ' ' + essToday_() + ')');
+  return { ok: true };
+}
+/* الملف نفسه للعرض أو للحفظ على الجهاز */
+function essPaperFile_(me, b) {
+  var p = essProjectById_(me, String(b.project || '')), ss = essFile_(p.id);
+  var x = essPapRows_(ss).filter(function (y) { return y.code === String(b.code || ''); })[0];
+  if (!x || !x.file) throw essErr_('not_found', 'الورقة مش موجودة.');
+  if (!essPapRole_(me, x.kind)) throw essErr_('forbidden', 'الورقة دي مش من صلاحياتك.');
+  var file = DriveApp.getFileById(x.file), mime = file.getMimeType();
+  if (file.getSize() > 32 * 1024 * 1024) throw essErr_('invalid', 'الملف كبير على الموبايل. افتحه من Drive.');
+  return { ok: true, code: x.code, mime: mime, name: file.getName(), data: Utilities.base64Encode(file.getBlob().getBytes()) };
+}
+
+/* ======================= التقارير والطباعة (6.4) =======================
+   كل نموذج مطبوع في الشيت (70–81) فيه خانة اختيار في D5 (وخانة الصفحة في G5 للنماذج الطويلة) ورابط الطباعة في الصف 4.
+   السكريبت بيختار الرقم، ويطلع الـ PDF بنفس النطاق اللي في رابط الشيت، ويرجّع الاختيار زي ما كان. */
+var ESS_PRINT = {
+  '00 لوحة المشروع': { n: 'لوحة المشروع', g: 'project', roles: ['pm', 'acc', 'owner', 'admin'] },
+  '47 موقف المشروع': { n: 'موقف المشروع — ورقة الإدارة', g: 'project', roles: ['pm', 'acc', 'owner', 'admin'] },
+  '70 سند مطبوع': { n: 'سند قبض / صرف', g: 'fin', src: '24 دفتر النقدية', roles: ['pm', 'acc', 'owner', 'admin'] },
+  '75 محضر حصر': { n: 'محضر حصر أعمال', g: 'fin', src: '30 سجل المستخلصات', roles: ['pm', 'acc', 'owner', 'admin'] },
+  '76 عرض سعر بالمقايسة': { n: 'عرض سعر بالمقايسة', g: 'fin', src: '11 العقود', roles: ['pm', 'acc', 'owner', 'admin'] },
+  '73 طلب فحص': { n: 'طلب فحص (IR)', g: 'site', src: '22 طلبات الفحص', roles: ['site', 'pm', 'owner', 'admin'] },
+  '78 تقرير يومى': { n: 'تقرير موقع يومى', g: 'site', src: '61 التقارير اليومية', roles: ['site', 'pm', 'owner', 'admin'] },
+  '71 أمر تغيير': { n: 'أمر تغيير', g: 'site', src: '23 أوامر التغيير', roles: ['pm', 'owner', 'admin'] },
+  '79 مراسلة': { n: 'مراسلة (RFI / NCR / خطاب)', g: 'site', src: '62 المراسلات والمتابعة', roles: ['site', 'pm', 'owner', 'admin'] },
+  '72 طلب توريد': { n: 'طلب توريد', g: 'supply', src: '26 طلبات الصرف', roles: ['site', 'pm', 'acc', 'owner', 'admin'] },
+  '74 إذن استلام': { n: 'إذن استلام خامات', g: 'supply', src: '25 التوريدات', roles: ['site', 'pm', 'acc', 'owner', 'admin'] },
+  '77 مقارنة عروض': { n: 'مقارنة عروض', g: 'supply', src: '64 مقارنة العروض', roles: ['pm', 'owner', 'admin'] },
+  '80 محضر اجتماع': { n: 'محضر اجتماع', g: 'site', src: '63 الاجتماعات', roles: ['pm', 'owner', 'admin'] },
+  '81 شهادة إتمام': { n: 'شهادة إتمام / إفراج', g: 'fin', src: '65 شهادات الإتمام والإفراج', roles: ['pm', 'owner', 'admin'] }
+};
+function essPrintSpec_(me, name) {
+  var s = ESS_PRINT[name];
+  if (!s) throw essErr_('invalid', 'النموذج ده مش في قائمة الطباعة.');
+  if (s.roles.indexOf(me.role) < 0) throw essErr_('forbidden', 'النموذج ده مش من صلاحياتك.');
+  return s;
+}
+/* قائمة الأرقام اللي تتطبع من كل نموذج: من عمود الاختيار L7:L106 في النموذج نفسه (الأحدث أولًا) */
+function essPrintList_(me, b) {
+  var p = essProjectById_(me, String(b.project || '')), ss = essFile_(p.id);
+  var out = Object.keys(ESS_PRINT).filter(function (k) { return ESS_PRINT[k].roles.indexOf(me.role) >= 0; }).map(function (k) {
+    var s = ESS_PRINT[k], sh = ss.getSheetByName(k), ids = [];
+    if (!sh) return null;
+    if (s.src) {
+      var src = ss.getSheetByName(s.src), info = {};
+      if (src) {
+        var last = Math.min(src.getLastRow(), 1100);
+        if (last >= ESS.FIRST) src.getRange(ESS.FIRST, 2, last - ESS.FIRST + 1, 3).getDisplayValues().forEach(function (r) { var id = String(r[0]).trim(); if (id) info[id] = [r[1], r[2]].filter(String).join(' • '); });
+      }
+      ids = sh.getRange('L7:L106').getDisplayValues().map(function (r) { return String(r[0]).trim(); }).filter(String).map(function (id) { return [id, info[id] || '']; });
+    }
+    return { sheet: k, n: s.n, g: s.g, ids: ids, single: !s.src };
+  }).filter(Boolean);
+  return { ok: true, at: Date.now(), project: p.code, forms: out };
+}
+function essPrintPdf_(me, b) {
+  var p = essProjectById_(me, String(b.project || '')), name = String(b.sheet || ''), s = essPrintSpec_(me, name);
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  var sh, oldD = null, oldG = null;
+  try {
+    var ss = essFile_(p.id); sh = essSheet_(ss, name);
+    var f4 = sh.getRange(4, 1, 1, Math.min(sh.getLastColumn(), 20)).getFormulas()[0].filter(function (x) { return /gid=\d+/.test(x); })[0] || '';
+    var q = (/(&portrait=[^"]*)"/.exec(f4) || [])[1] || ('&portrait=true&gid=' + sh.getSheetId());
+    var check = '', pages = 1, page = Math.max(1, Math.round(Number(b.page) || 1));
+    if (s.src) {
+      var id = String(b.id || '').trim();
+      if (!id) throw essErr_('invalid', 'اختار الرقم اللي عايز تطبعه.');
+      oldD = sh.getRange('D5').getValue();
+      var hasPage = /الصفحة/.test(String(sh.getRange('F5').getValue()));
+      if (hasPage) oldG = sh.getRange('G5').getValue();
+      sh.getRange('D5').setValue(id);
+      if (hasPage) sh.getRange('G5').setValue(page);
+      SpreadsheetApp.flush();
+      check = String(sh.getRange('B6').getDisplayValue() || '');
+      if (/^⚠/.test(check)) throw essErr_('not_found', check.replace(/^⚠\s*/, ''));
+      var pm = /صفحة\s*(\d+)\s*من\s*(\d+)/.exec(check); if (pm) pages = Number(pm[2]) || 1;
+    }
+    var base = 'https://docs.google.com/spreadsheets/d/' + ss.getId() + '/export?format=pdf&size=A4&fitw=true&gridlines=false&printtitle=false&sheetnames=false&pagenum=UNDEFINED&fzr=false&horizontal_alignment=CENTER';
+    var r = UrlFetchApp.fetch(base + q, { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
+    if (r.getResponseCode() !== 200) throw essErr_('server', 'جوجل ما رجّعتش الـ PDF (' + r.getResponseCode() + '). جرّب تاني بعد دقيقة.');
+    var fn = p.code + ' ' + s.n + (b.id ? ' ' + b.id : '') + (pages > 1 ? ' ص' + page : '') + '.pdf';
+    return { ok: true, name: fn.replace(/[\\\/:*?"<>|]/g, '-'), data: Utilities.base64Encode(r.getBlob().getBytes()), check: check, pages: pages, page: page };
+  } finally {
+    try { if (sh && oldD !== null) sh.getRange('D5').setValue(oldD); if (sh && oldG !== null) sh.getRange('G5').setValue(oldG); } catch (e) { }
+    lock.releaseLock();
+  }
+}
+/* نسخة Excel من ملف المشروع كله (بالقيم والتنسيق) */
+function essExportXlsx_(me, b) {
+  if (['pm', 'acc', 'owner', 'admin'].indexOf(me.role) < 0) throw essErr_('forbidden', 'التصدير للمكتب.');
+  var p = essProjectById_(me, String(b.project || ''));
+  var r = UrlFetchApp.fetch('https://docs.google.com/spreadsheets/d/' + p.id + '/export?format=xlsx', { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) throw essErr_('server', 'جوجل ما رجّعتش الملف (' + r.getResponseCode() + ').');
+  var bytes = r.getBlob().getBytes();
+  if (bytes.length > 30 * 1024 * 1024) throw essErr_('invalid', 'الملف كبير. نزّله من Google Sheets مباشرة.');
+  return { ok: true, name: p.code + ' ' + p.name + ' ' + essToday_() + '.xlsx', data: Utilities.base64Encode(bytes) };
 }
 
 /* ======================= الملخص الأسبوعي للمدير ======================= */

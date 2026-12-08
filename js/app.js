@@ -68,23 +68,24 @@
   var ROLES = {
     site: { n: 'مهندس الموقع', home: 'site', nav: [['home', 'الرئيسية', 'home'], ['new/qs', 'حصر جديد', 'ruler'], ['new/dr', 'تقرير اليوم', 'cal'], ['new/cash', 'مصروف', 'receipt'], ['mine', 'سجلاتي', 'folder']],
       more: [['new/sq', 'حصر باطن', 'hat'], ['new/ir', 'طلب فحص', 'clipcheck'], ['new/mt', 'توريد خامات', 'truck'], ['new/nc', 'ملاحظة أو تأخير', 'alert'], ['new/ev', 'تقييم مقاول', 'users'],
-        ['issues', 'الملاحظات والتأخيرات', 'clipcheck'], ['dash', 'لوحة المشروع', 'pie'], ['me', 'إنجازاتي', 'check']] },
+        ['issues', 'الملاحظات والتأخيرات', 'clipcheck'], ['papers/drawings', 'اللوحات المعتمدة', 'layers'], ['reports', 'الطباعة', 'download'], ['dash', 'لوحة المشروع', 'pie'], ['me', 'إنجازاتي', 'check']] },
     pm: { n: 'مدير المشروع', home: 'site', nav: [['home', 'الرئيسية', 'home'], ['inbox', 'الاعتماد', 'inbox'], ['new/qs', 'حصر جديد', 'ruler'], ['dash', 'اللوحة', 'pie'], ['mine', 'سجلاتي', 'folder']],
-      more: [['new/sq', 'حصر باطن', 'hat'], ['new/ir', 'طلب فحص', 'clipcheck'], ['new/mt', 'توريد خامات', 'truck'], ['new/dr', 'تقرير يومي', 'cal'], ['new/cash', 'سند أو مصروف', 'money'],
+      more: [['papers', 'أوراق المشروع', 'layers'], ['papers/drawings', 'اللوحات المعتمدة', 'layers'], ['reports', 'التقارير والطباعة', 'download'],
+        ['new/sq', 'حصر باطن', 'hat'], ['new/ir', 'طلب فحص', 'clipcheck'], ['new/mt', 'توريد خامات', 'truck'], ['new/dr', 'تقرير يومي', 'cal'], ['new/cash', 'سند أو مصروف', 'money'],
         ['new/co', 'أمر تغيير', 'edit'], ['new/nc', 'ملاحظة أو تأخير', 'alert'], ['new/pr', 'طلب دفع لمقاول', 'send'], ['new/bi', 'بند مقايسة جديد', 'plus'], ['new/si', 'بند باطن جديد', 'plus'], ['new/ev', 'تقييم مقاول', 'users'],
         ['statement', 'كشف حساب طرف', 'receipt'], ['ipcs', 'المستخلصات', 'stmt'], ['margins', 'ربح البنود', 'bars'], ['evm', 'القيمة المكتسبة', 'gauge'], ['materials', 'مطابقة الخامات', 'scale'],
         ['issues', 'الملاحظات والتأخيرات', 'clipcheck'], ['productivity', 'الإنتاجية', 'tools'], ['subs', 'تقييم المقاولين', 'users'], ['quality', 'فحص البيانات', 'filter'],
         ['subaccts', 'حسابات المقاولين', 'hat'], ['treasury', 'الخزنة والعهد', 'wallet'], ['alerts', 'التنبيهات', 'bell'], ['new/tk', 'تكليف بمهمة', 'check'], ['new/ipc', 'مستخلص جديد', 'stmt'],
         ['log', 'كل المستندات', 'list'], ['parties', 'الأطراف', 'users'], ['portfolio', 'محفظة المشاريع', 'building'], ['me', 'إنجازاتي', 'check']] },
     acc: { n: 'المحاسب', home: 'office', nav: [['home', 'الرئيسية', 'home'], ['inbox', 'الاعتماد', 'inbox'], ['new/cash', 'سند جديد', 'money'], ['log', 'المستندات', 'list'], ['parties', 'الأطراف', 'users']],
-      more: [['treasury', 'الخزنة والعهد', 'wallet'], ['subaccts', 'حسابات المقاولين', 'hat'], ['alerts', 'التنبيهات', 'bell'], ['statement', 'كشف حساب طرف', 'receipt'], ['partners', 'الشركاء والسلف', 'users'], ['ipcs', 'المستخلصات', 'stmt'], ['new/ipc', 'مستخلص جديد', 'stmt'], ['new/pr', 'طلب دفع لمقاول', 'send'], ['new/rec', 'مطابقة بنكية', 'building'], ['new/tk', 'تكليف بمهمة', 'check'],
+      more: [['papers', 'أوراق المشروع', 'layers'], ['reports', 'التقارير والطباعة', 'download'], ['treasury', 'الخزنة والعهد', 'wallet'], ['subaccts', 'حسابات المقاولين', 'hat'], ['alerts', 'التنبيهات', 'bell'], ['statement', 'كشف حساب طرف', 'receipt'], ['partners', 'الشركاء والسلف', 'users'], ['ipcs', 'المستخلصات', 'stmt'], ['new/ipc', 'مستخلص جديد', 'stmt'], ['new/pr', 'طلب دفع لمقاول', 'send'], ['new/rec', 'مطابقة بنكية', 'building'], ['new/tk', 'تكليف بمهمة', 'check'],
         ['new/pt', 'طرف جديد', 'plus'], ['quality', 'فحص البيانات', 'filter'], ['new/mt', 'توريد خامات', 'truck'], ['dash', 'لوحة المشروع', 'pie'], ['mine', 'سجلاتي', 'folder']] },
-    owner: { n: 'المدير', home: 'office', nav: [['home', 'الرئيسية', 'home'], ['inbox', 'الاعتماد', 'inbox'], ['dash', 'اللوحة', 'pie'], ['portfolio', 'المشاريع', 'building'], ['parties', 'الأطراف', 'users']],
-      more: [['alerts', 'التنبيهات', 'bell'], ['treasury', 'الخزنة والعهد', 'wallet'], ['subaccts', 'حسابات المقاولين', 'hat'], ['statement', 'كشف حساب طرف', 'receipt'], ['partners', 'الشركاء والسلف', 'users'], ['ipcs', 'المستخلصات', 'stmt'], ['margins', 'ربح البنود', 'bars'], ['evm', 'القيمة المكتسبة', 'gauge'],
+    owner: { n: 'المدير', home: 'office', nav: [['home', 'الرئيسية', 'home'], ['inbox', 'الاعتماد', 'inbox'], ['dash', 'اللوحة', 'pie'], ['portfolio', 'المشاريع', 'building'], ['papers', 'الأوراق', 'layers']],
+      more: [['reports', 'التقارير والطباعة', 'download'], ['parties', 'الأطراف', 'users'], ['alerts', 'التنبيهات', 'bell'], ['treasury', 'الخزنة والعهد', 'wallet'], ['subaccts', 'حسابات المقاولين', 'hat'], ['statement', 'كشف حساب طرف', 'receipt'], ['partners', 'الشركاء والسلف', 'users'], ['ipcs', 'المستخلصات', 'stmt'], ['margins', 'ربح البنود', 'bars'], ['evm', 'القيمة المكتسبة', 'gauge'],
         ['materials', 'مطابقة الخامات', 'scale'], ['issues', 'الملاحظات والتأخيرات', 'clipcheck'], ['subs', 'تقييم المقاولين', 'users'], ['quality', 'فحص البيانات', 'filter'],
         ['new/tk', 'تكليف بمهمة', 'check'], ['new/ipc', 'مستخلص جديد', 'stmt'], ['users', 'المستخدمون والأدوار', 'shield'], ['new/co', 'أمر تغيير', 'edit'], ['new/pr', 'طلب دفع لمقاول', 'send'], ['new/rec', 'مطابقة بنكية', 'building'], ['log', 'كل المستندات', 'list'], ['new/cash', 'سند جديد', 'money'], ['mine', 'سجلاتي', 'folder']] },
-    admin: { n: 'مدير المنظومة', home: 'office', nav: [['home', 'الرئيسية', 'home'], ['inbox', 'الاعتماد', 'inbox'], ['dash', 'اللوحة', 'pie'], ['portfolio', 'المشاريع', 'building'], ['log', 'المستندات', 'list']],
-      more: [['new/qs', 'حصر أعمال', 'ruler'], ['new/sq', 'حصر باطن', 'hat'], ['new/ir', 'طلب فحص', 'clipcheck'], ['new/mt', 'توريد خامات', 'truck'], ['new/dr', 'تقرير يومي', 'cal'],
+    admin: { n: 'مدير المنظومة', home: 'office', nav: [['home', 'الرئيسية', 'home'], ['inbox', 'الاعتماد', 'inbox'], ['dash', 'اللوحة', 'pie'], ['portfolio', 'المشاريع', 'building'], ['papers', 'الأوراق', 'layers']],
+      more: [['reports', 'التقارير والطباعة', 'download'], ['log', 'كل المستندات', 'list'], ['new/qs', 'حصر أعمال', 'ruler'], ['new/sq', 'حصر باطن', 'hat'], ['new/ir', 'طلب فحص', 'clipcheck'], ['new/mt', 'توريد خامات', 'truck'], ['new/dr', 'تقرير يومي', 'cal'],
         ['new/cash', 'سند نقدية', 'money'], ['new/co', 'أمر تغيير', 'edit'], ['new/nc', 'ملاحظة أو تأخير', 'alert'], ['new/bi', 'بند مقايسة جديد', 'plus'], ['new/si', 'بند باطن جديد', 'plus'],
         ['new/pt', 'طرف جديد', 'plus'], ['new/pr', 'طلب دفع لمقاول', 'send'], ['new/rec', 'مطابقة بنكية', 'building'], ['new/ev', 'تقييم مقاول', 'users'], ['new/tk', 'تكليف بمهمة', 'check'], ['new/ipc', 'مستخلص جديد', 'stmt'],
         ['alerts', 'التنبيهات', 'bell'], ['treasury', 'الخزنة والعهد', 'wallet'], ['subaccts', 'حسابات المقاولين', 'hat'], ['users', 'المستخدمون والأدوار', 'shield'],
@@ -640,6 +641,7 @@
       '<div class="tiles">' + acts.map(function (a) {
         return '<button class="tile ' + a[4] + '" data-act="go" data-to="' + a[0] + '"><span class="ti">' + IC[a[3]] + '</span><span class="tt">' + a[1] + '</span><span class="ts">' + esc(a[2]) + '</span></button>';
       }).join('') + '</div>' +
+      (R.views.papers ? '<button class="notice" data-act="go" data-to="papers/drawings">' + IC.layers + '<span><b>اللوحات المعتمدة</b>آخر مراجعة لكل لوحة، وبتفتح من غير نت</span>' + IC.next + '</button>' : '') +
       '<div class="sect">اليوم</div><div class="minis">' +
       '<div class="card mini"><b>' + cnt('qs') + '</b><span>حصر</span></div><div class="card mini"><b>' + (cnt('ir') + cnt('sq')) + '</b><span>فحص وباطن</span></div><div class="card mini"><b>' + cnt('mt') + '</b><span>توريدات</span></div>' +
       '</div><div class="sect">آخر ما سجّلته<button class="s" data-act="go" data-to="mine">عرض الكل</button></div>' +

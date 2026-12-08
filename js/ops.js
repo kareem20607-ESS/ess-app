@@ -326,7 +326,7 @@
     var dec = r ? '<div class="sect">محتاج قرار<button class="s" data-act="go" data-to="alerts">التنبيهات ←</button></div>' + (red.length ? red.slice(0, 3).map(function (a) {
       return '<button class="notice red" data-act="go" data-to="' + (PAGE[String(a.page).slice(0, 2)] || 'alerts') + '">' + IC.alert + '<span><b>' + esc(a.title) + (a.value && a.value !== '–' ? ' (' + esc(a.value) + ')' : '') + '</b>' + esc(a.action) + '</span>' + IC.next + '</button>';
     }).join('') : '<div class="card empty" style="padding:14px"><b>مفيش إنذارات</b>كل حدود «44 التنبيهات» سليمة.</div>') : '';
-    var short4 = '<div class="qacts">' + [['treasury', 'الخزنة والعهد', 'wallet'], ['subaccts', 'المقاولين', 'hat'], ['statement', 'كشف حساب', 'receipt'], ['alerts', 'التنبيهات', 'bell']].map(function (a) {
+    var short4 = '<div class="qacts">' + [['treasury', 'الخزنة والعهد', 'wallet'], ['subaccts', 'المقاولين', 'hat'], ['papers', 'الأوراق', 'layers'], ['alerts', 'التنبيهات', 'bell']].map(function (a) {
       return '<button data-act="go" data-to="' + a[0] + '">' + IC[a[2]] + '<span>' + a[1] + '</span></button>'; }).join('') + '</div>';
     var ps = (S.data.projects || []), projs = ps.length > 1 && ['owner', 'admin', 'pm'].indexOf(S.role) >= 0 ? '<div class="sect">المشاريع<button class="s" data-act="go" data-to="portfolio">المحفظة ←</button></div><div class="list boxed">' + ps.map(function (q) {
       var h = String(q.health || ''), cls = /🔴|خطر/.test(h) ? 'c-rej' : /🟡|متابعة/.test(h) ? 'c-reg' : /🟢|سليم/.test(h) ? 'c-ok' : 'c-void';
